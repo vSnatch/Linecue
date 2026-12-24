@@ -1,0 +1,1831 @@
+# LineCue for iPhone. Manual runs only. No signing keys, private credentials or external source repository needed.
+name: Build LineCue
+on:
+  workflow_dispatch:
+    inputs:
+      dashboard_only:
+        description: Dashboard only (fallback if App Groups fail during installation)
+        type: boolean
+        required: false
+        default: false
+permissions: {}
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Write Xcode project
+        run: |
+          set -eu
+          mkdir -p 'LineCue.xcodeproj'
+          cat > 'LineCue.xcodeproj/project.pbxproj' <<'LINECUE_EOF'
+          // !$*UTF8*$!
+          {
+              archiveVersion = 1;
+              classes = {
+              };
+              objectVersion = 56;
+              objects = {
+                  D3000000000000000000000A = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "text.xcconfig";
+                      path = "Settings.xcconfig";
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000000B = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "sourcecode.swift";
+                      path = "LineCueApp.swift";
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000000C = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "sourcecode.swift";
+                      path = "Session.swift";
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000000D = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "sourcecode.swift";
+                      path = "Lyrics.swift";
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000000E = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "sourcecode.javascript";
+                      path = "Engine.js";
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000000F = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "folder.assetcatalog";
+                      path = "Assets.xcassets";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000011 = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "text.plist.xml";
+                      path = "Info.plist";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000012 = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "text.plist.entitlements";
+                      path = "LineCue.entitlements";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000010 = {
+                      isa = PBXGroup;
+                      children = (D3000000000000000000000B, D3000000000000000000000C, D3000000000000000000000D, D3000000000000000000000E, D3000000000000000000000F, D30000000000000000000011, D30000000000000000000012, );
+                      sourceTree = "<group>";
+                      path = App;
+                  };
+                  D30000000000000000000013 = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "sourcecode.swift";
+                      path = "LineCueWidgets.swift";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000015 = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "text.plist.xml";
+                      path = "Info.plist";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000016 = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "text.plist.entitlements";
+                      path = "LineCueWidget.entitlements";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000014 = {
+                      isa = PBXGroup;
+                      children = (D30000000000000000000013, D30000000000000000000015, D30000000000000000000016, );
+                      sourceTree = "<group>";
+                      path = Widget;
+                  };
+                  D30000000000000000000017 = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "sourcecode.swift";
+                      path = "Display.swift";
+                      sourceTree = "<group>";
+                  };
+                  D30000000000000000000018 = {
+                      isa = PBXGroup;
+                      children = (D30000000000000000000017, );
+                      sourceTree = "<group>";
+                      path = Shared;
+                  };
+                  D30000000000000000000019 = {
+                      isa = PBXFileReference;
+                      explicitFileType = "wrapper.application";
+                      includeInIndex = 0;
+                      path = "LineCue.app";
+                      sourceTree = "BUILT_PRODUCTS_DIR";
+                  };
+                  D3000000000000000000001A = {
+                      isa = PBXFileReference;
+                      explicitFileType = "wrapper.app-extension";
+                      includeInIndex = 0;
+                      path = "LineCueWidget.appex";
+                      sourceTree = "BUILT_PRODUCTS_DIR";
+                  };
+                  D3000000000000000000001B = {
+                      isa = PBXGroup;
+                      children = (D30000000000000000000019, D3000000000000000000001A, );
+                      name = Products;
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000001D = {
+                      isa = PBXFileReference;
+                      lastKnownFileType = "net.daringfireball.markdown";
+                      path = "README.md";
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000001C = {
+                      isa = PBXGroup;
+                      children = (D3000000000000000000001D, D3000000000000000000000A, D30000000000000000000010, D30000000000000000000018, D30000000000000000000014, D3000000000000000000001B, );
+                      sourceTree = "<group>";
+                  };
+                  D3000000000000000000001E = {
+                      isa = PBXBuildFile;
+                      fileRef = D3000000000000000000000B;
+                  };
+                  D3000000000000000000001F = {
+                      isa = PBXBuildFile;
+                      fileRef = D3000000000000000000000C;
+                  };
+                  D30000000000000000000020 = {
+                      isa = PBXBuildFile;
+                      fileRef = D3000000000000000000000D;
+                  };
+                  D30000000000000000000021 = {
+                      isa = PBXBuildFile;
+                      fileRef = D30000000000000000000017;
+                  };
+                  D30000000000000000000028 = {
+                      isa = PBXSourcesBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = (D3000000000000000000001E, D3000000000000000000001F, D30000000000000000000020, D30000000000000000000021, );
+                      runOnlyForDeploymentPostprocessing = 0;
+                  };
+                  D30000000000000000000029 = {
+                      isa = PBXFrameworksBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = ();
+                      runOnlyForDeploymentPostprocessing = 0;
+                  };
+                  D30000000000000000000022 = {
+                      isa = PBXBuildFile;
+                      fileRef = D3000000000000000000000E;
+                  };
+                  D30000000000000000000023 = {
+                      isa = PBXBuildFile;
+                      fileRef = D3000000000000000000000F;
+                  };
+                  D3000000000000000000002A = {
+                      isa = PBXResourcesBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = (D30000000000000000000022, D30000000000000000000023, );
+                      runOnlyForDeploymentPostprocessing = 0;
+                  };
+                  D30000000000000000000024 = {
+                      isa = PBXBuildFile;
+                      fileRef = D3000000000000000000001A;
+                      settings = {
+                          ATTRIBUTES = (RemoveHeadersOnCopy, );
+                      };
+                  };
+                  D3000000000000000000002B = {
+                      isa = PBXCopyFilesBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = (D30000000000000000000024, );
+                      runOnlyForDeploymentPostprocessing = 0;
+                      dstPath = "";
+                      dstSubfolderSpec = 13;
+                      name = "Embed App Extensions";
+                  };
+                  D30000000000000000000025 = {
+                      isa = PBXBuildFile;
+                      fileRef = D30000000000000000000013;
+                  };
+                  D30000000000000000000026 = {
+                      isa = PBXBuildFile;
+                      fileRef = D30000000000000000000017;
+                  };
+                  D3000000000000000000002C = {
+                      isa = PBXSourcesBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = (D30000000000000000000025, D30000000000000000000026, );
+                      runOnlyForDeploymentPostprocessing = 0;
+                  };
+                  D3000000000000000000002D = {
+                      isa = PBXFrameworksBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = ();
+                      runOnlyForDeploymentPostprocessing = 0;
+                  };
+                  D3000000000000000000002E = {
+                      isa = PBXResourcesBuildPhase;
+                      buildActionMask = 2147483647;
+                      files = ();
+                      runOnlyForDeploymentPostprocessing = 0;
+                  };
+                  D3000000000000000000002F = {
+                      isa = PBXContainerItemProxy;
+                      containerPortal = D30000000000000000000001;
+                      proxyType = 1;
+                      remoteGlobalIDString = D30000000000000000000003;
+                      remoteInfo = LineCueWidget;
+                  };
+                  D30000000000000000000030 = {
+                      isa = PBXTargetDependency;
+                      target = D30000000000000000000003;
+                      targetProxy = D3000000000000000000002F;
+                  };
+                  D30000000000000000000033 = {
+                      isa = XCBuildConfiguration;
+                      name = Debug;
+                      buildSettings = {
+                          SDKROOT = iphoneos;
+                          IPHONEOS_DEPLOYMENT_TARGET = "26.0";
+                          SWIFT_VERSION = "5.0";
+                          SWIFT_STRICT_CONCURRENCY = minimal;
+                          CLANG_ENABLE_MODULES = YES;
+                          CLANG_ENABLE_OBJC_ARC = YES;
+                          CODE_SIGN_STYLE = Automatic;
+                          MARKETING_VERSION = "1.0";
+                          CURRENT_PROJECT_VERSION = "1";
+                          TARGETED_DEVICE_FAMILY = "1";
+                          SUPPORTS_MACCATALYST = NO;
+                          SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                          DEBUG_INFORMATION_FORMAT = dwarf;
+                          ENABLE_TESTABILITY = YES;
+                          SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+                          ENABLE_USER_SCRIPT_SANDBOXING = YES;
+                          ONLY_ACTIVE_ARCH = YES;
+                      };
+                      baseConfigurationReference = D3000000000000000000000A;
+                  };
+                  D30000000000000000000034 = {
+                      isa = XCBuildConfiguration;
+                      name = Release;
+                      buildSettings = {
+                          SDKROOT = iphoneos;
+                          IPHONEOS_DEPLOYMENT_TARGET = "26.0";
+                          SWIFT_VERSION = "5.0";
+                          SWIFT_STRICT_CONCURRENCY = minimal;
+                          CLANG_ENABLE_MODULES = YES;
+                          CLANG_ENABLE_OBJC_ARC = YES;
+                          CODE_SIGN_STYLE = Automatic;
+                          MARKETING_VERSION = "1.0";
+                          CURRENT_PROJECT_VERSION = "1";
+                          TARGETED_DEVICE_FAMILY = "1";
+                          SUPPORTS_MACCATALYST = NO;
+                          SWIFT_OPTIMIZATION_LEVEL = "-O";
+                          DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+                          ENABLE_TESTABILITY = NO;
+                          SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+                          ENABLE_USER_SCRIPT_SANDBOXING = YES;
+                          ONLY_ACTIVE_ARCH = NO;
+                      };
+                      baseConfigurationReference = D3000000000000000000000A;
+                  };
+                  D30000000000000000000035 = {
+                      isa = XCBuildConfiguration;
+                      name = Dashboard;
+                      buildSettings = {
+                          SDKROOT = iphoneos;
+                          IPHONEOS_DEPLOYMENT_TARGET = "26.0";
+                          SWIFT_VERSION = "5.0";
+                          SWIFT_STRICT_CONCURRENCY = minimal;
+                          CLANG_ENABLE_MODULES = YES;
+                          CLANG_ENABLE_OBJC_ARC = YES;
+                          CODE_SIGN_STYLE = Automatic;
+                          MARKETING_VERSION = "1.0";
+                          CURRENT_PROJECT_VERSION = "1";
+                          TARGETED_DEVICE_FAMILY = "1";
+                          SUPPORTS_MACCATALYST = NO;
+                          SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                          DEBUG_INFORMATION_FORMAT = dwarf;
+                          ENABLE_TESTABILITY = YES;
+                          SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG LIVE_ONLY";
+                          ENABLE_USER_SCRIPT_SANDBOXING = YES;
+                          ONLY_ACTIVE_ARCH = YES;
+                      };
+                      baseConfigurationReference = D3000000000000000000000A;
+                  };
+                  D30000000000000000000032 = {
+                      isa = XCConfigurationList;
+                      buildConfigurations = (D30000000000000000000033, D30000000000000000000034, D30000000000000000000035, );
+                      defaultConfigurationIsVisible = 0;
+                      defaultConfigurationName = Release;
+                  };
+                  D3000000000000000000003D = {
+                      isa = XCBuildConfiguration;
+                      name = Debug;
+                      buildSettings = {
+                          PRODUCT_NAME = "$(TARGET_NAME)";
+                          PRODUCT_BUNDLE_IDENTIFIER = "$(LINECUE_ID)";
+                          INFOPLIST_FILE = "App/Info.plist";
+                          GENERATE_INFOPLIST_FILE = NO;
+                          LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+                          CODE_SIGN_ENTITLEMENTS = "App/LineCue.entitlements";
+                          ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                          ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+                      };
+                  };
+                  D3000000000000000000003E = {
+                      isa = XCBuildConfiguration;
+                      name = Release;
+                      buildSettings = {
+                          PRODUCT_NAME = "$(TARGET_NAME)";
+                          PRODUCT_BUNDLE_IDENTIFIER = "$(LINECUE_ID)";
+                          INFOPLIST_FILE = "App/Info.plist";
+                          GENERATE_INFOPLIST_FILE = NO;
+                          LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+                          CODE_SIGN_ENTITLEMENTS = "App/LineCue.entitlements";
+                          ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                          ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+                      };
+                  };
+                  D3000000000000000000003F = {
+                      isa = XCBuildConfiguration;
+                      name = Dashboard;
+                      buildSettings = {
+                          PRODUCT_NAME = "$(TARGET_NAME)";
+                          PRODUCT_BUNDLE_IDENTIFIER = "$(LINECUE_ID)";
+                          INFOPLIST_FILE = "App/Info.plist";
+                          GENERATE_INFOPLIST_FILE = NO;
+                          LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+                          ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                          ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+                      };
+                  };
+                  D3000000000000000000003C = {
+                      isa = XCConfigurationList;
+                      buildConfigurations = (D3000000000000000000003D, D3000000000000000000003E, D3000000000000000000003F, );
+                      defaultConfigurationIsVisible = 0;
+                      defaultConfigurationName = Release;
+                  };
+                  D30000000000000000000047 = {
+                      isa = XCBuildConfiguration;
+                      name = Debug;
+                      buildSettings = {
+                          PRODUCT_NAME = "$(TARGET_NAME)";
+                          PRODUCT_BUNDLE_IDENTIFIER = "$(LINECUE_ID).widget";
+                          INFOPLIST_FILE = "Widget/Info.plist";
+                          GENERATE_INFOPLIST_FILE = NO;
+                          LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                          CODE_SIGN_ENTITLEMENTS = "Widget/LineCueWidget.entitlements";
+                          APPLICATION_EXTENSION_API_ONLY = YES;
+                          SKIP_INSTALL = YES;
+                      };
+                  };
+                  D30000000000000000000048 = {
+                      isa = XCBuildConfiguration;
+                      name = Release;
+                      buildSettings = {
+                          PRODUCT_NAME = "$(TARGET_NAME)";
+                          PRODUCT_BUNDLE_IDENTIFIER = "$(LINECUE_ID).widget";
+                          INFOPLIST_FILE = "Widget/Info.plist";
+                          GENERATE_INFOPLIST_FILE = NO;
+                          LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                          CODE_SIGN_ENTITLEMENTS = "Widget/LineCueWidget.entitlements";
+                          APPLICATION_EXTENSION_API_ONLY = YES;
+                          SKIP_INSTALL = YES;
+                      };
+                  };
+                  D30000000000000000000049 = {
+                      isa = XCBuildConfiguration;
+                      name = Dashboard;
+                      buildSettings = {
+                          PRODUCT_NAME = "$(TARGET_NAME)";
+                          PRODUCT_BUNDLE_IDENTIFIER = "$(LINECUE_ID).widget";
+                          INFOPLIST_FILE = "Widget/Info.plist";
+                          GENERATE_INFOPLIST_FILE = NO;
+                          LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                          APPLICATION_EXTENSION_API_ONLY = YES;
+                          SKIP_INSTALL = YES;
+                      };
+                  };
+                  D30000000000000000000046 = {
+                      isa = XCConfigurationList;
+                      buildConfigurations = (D30000000000000000000047, D30000000000000000000048, D30000000000000000000049, );
+                      defaultConfigurationIsVisible = 0;
+                      defaultConfigurationName = Release;
+                  };
+                  D30000000000000000000002 = {
+                      isa = PBXNativeTarget;
+                      buildConfigurationList = D3000000000000000000003C;
+                      buildPhases = (D30000000000000000000028, D30000000000000000000029, D3000000000000000000002A, D3000000000000000000002B, );
+                      buildRules = ();
+                      dependencies = (D30000000000000000000030, );
+                      name = LineCue;
+                      productName = LineCue;
+                      productReference = D30000000000000000000019;
+                      productType = "com.apple.product-type.application";
+                  };
+                  D30000000000000000000003 = {
+                      isa = PBXNativeTarget;
+                      buildConfigurationList = D30000000000000000000046;
+                      buildPhases = (D3000000000000000000002C, D3000000000000000000002D, D3000000000000000000002E, );
+                      buildRules = ();
+                      dependencies = ();
+                      name = LineCueWidget;
+                      productName = LineCueWidget;
+                      productReference = D3000000000000000000001A;
+                      productType = "com.apple.product-type.app-extension";
+                  };
+                  D30000000000000000000001 = {
+                      isa = PBXProject;
+                      attributes = {
+                          BuildIndependentTargetsInParallel = YES;
+                          LastSwiftUpdateCheck = 2600;
+                          LastUpgradeCheck = 2600;
+                          TargetAttributes = {
+                              D30000000000000000000002 = {
+                                  CreatedOnToolsVersion = "26.0";
+                                  ProvisioningStyle = Automatic;
+                              };
+                              D30000000000000000000003 = {
+                                  CreatedOnToolsVersion = "26.0";
+                                  ProvisioningStyle = Automatic;
+                              };
+                          };
+                      };
+                      buildConfigurationList = D30000000000000000000032;
+                      compatibilityVersion = "Xcode 14.0";
+                      developmentRegion = en;
+                      hasScannedForEncodings = 0;
+                      knownRegions = (en, Base, );
+                      mainGroup = D3000000000000000000001C;
+                      productRefGroup = D3000000000000000000001B;
+                      projectDirPath = "";
+                      projectRoot = "";
+                      targets = (D30000000000000000000002, D30000000000000000000003, );
+                  };
+              };
+              rootObject = D30000000000000000000001;
+          }
+          LINECUE_EOF
+          mkdir -p '.'
+          cat > 'Settings.xcconfig' <<'LINECUE_EOF'
+          // If an identifier is taken, change only this value. Both bundle IDs and the group follow it.
+          LINECUE_ID = dev.linecue.parked.p83cf5b29
+          LINECUE_GROUP = group.$(LINECUE_ID)
+
+          // Optionally set this once instead of selecting Team in each target.
+          DEVELOPMENT_TEAM =
+
+          // LRCLIB requests identify the client as LineCue/1.0. For online builds supply
+          // a project contact per lrclib.net/docs. For a URL use https:/$()/your-host/path
+          // so that the double slash isn't treated as a comment. Never put secrets here.
+          LRCLIB_CONTACT =
+          LINECUE_EOF
+      - name: Write schemes and capabilities
+        run: |
+          set -eu
+          mkdir -p 'LineCue.xcodeproj/xcshareddata/xcschemes'
+          cat > 'LineCue.xcodeproj/xcshareddata/xcschemes/LineCue.xcscheme' <<'LINECUE_EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion="2600" version="1.7">
+            <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+              <BuildActionEntries>
+                <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                  <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D30000000000000000000002" BuildableName="LineCue.app" BlueprintName="LineCue" ReferencedContainer="container:LineCue.xcodeproj"/>
+                </BuildActionEntry>
+              </BuildActionEntries>
+            </BuildAction>
+            <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES"><Testables/></TestAction>
+            <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES">
+              <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D30000000000000000000002" BuildableName="LineCue.app" BlueprintName="LineCue" ReferencedContainer="container:LineCue.xcodeproj"/></BuildableProductRunnable>
+            </LaunchAction>
+            <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">
+              <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D30000000000000000000002" BuildableName="LineCue.app" BlueprintName="LineCue" ReferencedContainer="container:LineCue.xcodeproj"/></BuildableProductRunnable>
+            </ProfileAction>
+            <AnalyzeAction buildConfiguration="Debug"/>
+            <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+          </Scheme>
+          LINECUE_EOF
+          mkdir -p 'LineCue.xcodeproj/xcshareddata/xcschemes'
+          cat > 'LineCue.xcodeproj/xcshareddata/xcschemes/Dashboard.xcscheme' <<'LINECUE_EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion="2600" version="1.7">
+            <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+              <BuildActionEntries>
+                <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+                  <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D30000000000000000000002" BuildableName="LineCue.app" BlueprintName="LineCue" ReferencedContainer="container:LineCue.xcodeproj"/>
+                </BuildActionEntry>
+              </BuildActionEntries>
+            </BuildAction>
+            <TestAction buildConfiguration="Dashboard" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES"><Testables/></TestAction>
+            <LaunchAction buildConfiguration="Dashboard" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES">
+              <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D30000000000000000000002" BuildableName="LineCue.app" BlueprintName="LineCue" ReferencedContainer="container:LineCue.xcodeproj"/></BuildableProductRunnable>
+            </LaunchAction>
+            <ProfileAction buildConfiguration="Dashboard" shouldUseLaunchSchemeArgsEnv="YES" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">
+              <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D30000000000000000000002" BuildableName="LineCue.app" BlueprintName="LineCue" ReferencedContainer="container:LineCue.xcodeproj"/></BuildableProductRunnable>
+            </ProfileAction>
+            <AnalyzeAction buildConfiguration="Dashboard"/>
+            <ArchiveAction buildConfiguration="Dashboard" revealArchiveInOrganizer="YES"/>
+          </Scheme>
+          LINECUE_EOF
+          mkdir -p 'App'
+          cat > 'App/Info.plist' <<'LINECUE_EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleDevelopmentRegion</key>
+              <string>$(DEVELOPMENT_LANGUAGE)</string>
+              <key>CFBundleDisplayName</key>
+              <string>LineCue</string>
+              <key>CFBundleExecutable</key>
+              <string>$(EXECUTABLE_NAME)</string>
+              <key>CFBundleIdentifier</key>
+              <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+              <key>CFBundleInfoDictionaryVersion</key>
+              <string>6.0</string>
+              <key>CFBundleName</key>
+              <string>$(PRODUCT_NAME)</string>
+              <key>CFBundlePackageType</key>
+              <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+              <key>CFBundleShortVersionString</key>
+              <string>$(MARKETING_VERSION)</string>
+              <key>CFBundleVersion</key>
+              <string>$(CURRENT_PROJECT_VERSION)</string>
+              <key>LineCueGroup</key>
+              <string>$(LINECUE_GROUP)</string>
+              <key>NSAppleMusicUsageDescription</key>
+              <string>LineCue reads the current Music track and playback time to sync lyrics. Optional LRCLIB lookup sends track details.</string>
+              <key>NSSupportsLiveActivities</key>
+              <true/>
+              <key>LRCLIBContact</key>
+              <string>$(LRCLIB_CONTACT)</string>
+              <key>UIApplicationSceneManifest</key>
+              <dict>
+                  <key>UIApplicationSupportsMultipleScenes</key>
+                  <false/>
+                  <key>UISceneConfigurations</key>
+                  <dict/>
+              </dict>
+              <key>UILaunchScreen</key>
+              <dict/>
+              <key>LSRequiresIPhoneOS</key>
+              <true/>
+              <key>UISupportedInterfaceOrientations</key>
+              <array>
+                  <string>UIInterfaceOrientationPortrait</string>
+                  <string>UIInterfaceOrientationLandscapeLeft</string>
+                  <string>UIInterfaceOrientationLandscapeRight</string>
+              </array>
+          </dict>
+          </plist>
+          LINECUE_EOF
+          mkdir -p 'Widget'
+          cat > 'Widget/Info.plist' <<'LINECUE_EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleDevelopmentRegion</key>
+              <string>$(DEVELOPMENT_LANGUAGE)</string>
+              <key>CFBundleDisplayName</key>
+              <string>LineCue</string>
+              <key>CFBundleExecutable</key>
+              <string>$(EXECUTABLE_NAME)</string>
+              <key>CFBundleIdentifier</key>
+              <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+              <key>CFBundleInfoDictionaryVersion</key>
+              <string>6.0</string>
+              <key>CFBundleName</key>
+              <string>$(PRODUCT_NAME)</string>
+              <key>CFBundlePackageType</key>
+              <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+              <key>CFBundleShortVersionString</key>
+              <string>$(MARKETING_VERSION)</string>
+              <key>CFBundleVersion</key>
+              <string>$(CURRENT_PROJECT_VERSION)</string>
+              <key>LineCueGroup</key>
+              <string>$(LINECUE_GROUP)</string>
+              <key>NSExtension</key>
+              <dict>
+                  <key>NSExtensionPointIdentifier</key>
+                  <string>com.apple.widgetkit-extension</string>
+              </dict>
+          </dict>
+          </plist>
+          LINECUE_EOF
+          mkdir -p 'App'
+          cat > 'App/LineCue.entitlements' <<'LINECUE_EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>com.apple.security.application-groups</key>
+              <array>
+                  <string>$(LINECUE_GROUP)</string>
+              </array>
+          </dict>
+          </plist>
+          LINECUE_EOF
+          mkdir -p 'Widget'
+          cat > 'Widget/LineCueWidget.entitlements' <<'LINECUE_EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>com.apple.security.application-groups</key>
+              <array>
+                  <string>$(LINECUE_GROUP)</string>
+              </array>
+          </dict>
+          </plist>
+          LINECUE_EOF
+          mkdir -p 'App/Assets.xcassets'
+          cat > 'App/Assets.xcassets/Contents.json' <<'LINECUE_EOF'
+          {
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          LINECUE_EOF
+          mkdir -p 'App/Assets.xcassets/AppIcon.appiconset'
+          cat > 'App/Assets.xcassets/AppIcon.appiconset/Contents.json' <<'LINECUE_EOF'
+          {
+            "images": [
+              {
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024",
+                "filename": "AppIcon.png"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          LINECUE_EOF
+      - name: Write Apple Music session
+        run: |
+          set -eu
+          mkdir -p 'App'
+          cat > 'App/Session.swift' <<'LINECUE_EOF'
+          import SwiftUI
+          import MediaPlayer
+          import WidgetKit
+          import ActivityKit
+          import UIKit
+          import Combine
+
+          @MainActor
+          final class Session: ObservableObject {
+              enum Mode: Equatable { case off, demo, music }
+              @Published private(set) var mode: Mode = .off
+              @Published private(set) var song: SongInfo?
+              @Published private(set) var art: UIImage?
+              @Published private(set) var verse: Verse = .idle
+              @Published private(set) var position: Double = 0
+              @Published private(set) var message = ""
+              @Published private(set) var surfaceNote = ""
+              @Published private(set) var needsSettings = false
+              @Published private(set) var waiting = false
+              @Published private(set) var loading = false
+              @Published var delay: Double = 0 { didSet { tick() } }
+              private let lyrics = Lyrics()
+              private let lookup = LyricsService()
+              private var online = false
+              private var request: Task<Void, Never>?
+              private var modeStart = Date()
+              private var token = UUID()
+              private var ready = false
+              private var source = ""
+              private var information = ""
+              private var previousIdleSetting = false
+              private var activity: Activity<VerseActivity>?
+              private var pendingUpdate: Task<Void, Never>?
+              private var lastPush = Date.distantPast
+              private var activityIssue = ""
+              private var inserted = [SongInfoKey: String]()
+              private var manualOrder = [SongInfoKey]()
+              var canRetry: Bool { online && !loading && !(ready && source == "LOCAL") }
+
+              private struct SongInfoKey: Hashable {
+                  let title: String
+                  let artist: String
+                  let album: String
+                  let seconds: Double
+                  init(_ song: SongInfo) {
+                      title = song.title
+                      artist = song.artist
+                      album = song.album
+                      seconds = song.duration.rounded()
+                  }
+              }
+
+              func cleanUp() {
+                  guard mode == .off else { return }
+                  // Remove any orphan from a force-quit or interrupted previous session.
+                  for old in Activity<VerseActivity>.activities {
+                      Task { await old.end(nil, dismissalPolicy: .immediate) }
+                  }
+                  clearWidget()
+              }
+
+              func startDemo() {
+                  guard !waiting, mode == .off else { return }
+                  begin(.demo)
+                  song = SongInfo(title: "Half Past Midnight", artist: "LineCue demo", album: "", duration: 30)
+                  ready = lyrics.use(lyrics.sample)
+                  source = "DEMO"
+                  information = "Demo unavailable"
+                  tick()
+              }
+
+              func startMusic(online: Bool) async {
+                  guard !waiting, mode == .off else { return }
+                  waiting = true
+                  defer { waiting = false }
+                  message = ""
+                  var permission = MPMediaLibrary.authorizationStatus()
+                  if permission == .notDetermined {
+                      permission = await withCheckedContinuation { continuation in
+                          MPMediaLibrary.requestAuthorization { response in
+                              continuation.resume(returning: response)
+                          }
+                      }
+                  }
+                  guard permission == .authorized else {
+                      needsSettings = permission == .denied
+                      message = "Music access is off. Allow Media & Apple Music in Settings or try the demo."
+                      return
+                  }
+                  guard UIApplication.shared.applicationState != .background else { return }
+                  self.online = online
+                  begin(.music)
+                  tick()
+              }
+
+              private func begin(_ newMode: Mode) {
+                  needsSettings = false
+                  message = ""
+                  modeStart = Date()
+                  previousIdleSetting = UIApplication.shared.isIdleTimerDisabled
+                  UIApplication.shared.isIdleTimerDisabled = true
+                  mode = newMode
+                  lastPush = .distantPast
+                  activityIssue = ""
+                  if !ActivityAuthorizationInfo().areActivitiesEnabled {
+                      activityIssue = "Live Activities are off. Check LineCue in Settings."
+                  }
+              }
+
+              func stop() {
+                  guard mode != .off else { return }
+                  UIApplication.shared.isIdleTimerDisabled = previousIdleSetting
+                  mode = .off
+                  cancelRequest()
+                  pendingUpdate?.cancel()
+                  if let live = activity { Task { await live.end(nil, dismissalPolicy: .immediate) } }
+                  activity = nil
+                  clearWidget()
+                  verse = .idle
+                  song = nil
+                  art = nil
+                  position = 0
+                  ready = false
+                  surfaceNote = ""
+                  information = ""
+                  inserted.removeAll()
+                  manualOrder.removeAll()
+                  _ = lyrics.use("")
+              }
+
+              private func clearWidget() {
+                  #if !LIVE_ONLY
+                  _ = SnapshotStore.write(nil)
+                  WidgetCenter.shared.reloadTimelines(ofKind: SnapshotStore.kind)
+                  #endif
+              }
+
+              private func cancelRequest() {
+                  token = UUID()
+                  request?.cancel()
+                  request = nil
+                  loading = false
+              }
+
+              func retry() {
+                  guard let song, mode == .music, online else { return }
+                  find(song)
+                  tick()
+              }
+
+              func paste(_ raw: String, for expectedSong: SongInfo) -> String? {
+                  guard mode == .music, let song, expectedSong == song else {
+                      return "The song changed. Close this sheet and try again."
+                  }
+                  guard raw.utf8.count <= 512000 else { return "Use a file under 500 KB." }
+                  // Validate using a separate context so invalid input can't erase a good match.
+                  guard Lyrics().use(raw) else { return "Include timestamps like [00:03.20] before each line." }
+                  cancelRequest()
+                  let key = SongInfoKey(song)
+                  manualOrder.removeAll { $0 == key }
+                  manualOrder.append(key)
+                  if manualOrder.count > 10 { inserted.removeValue(forKey: manualOrder.removeFirst()) }
+                  inserted[key] = raw
+                  ready = lyrics.use(raw)
+                  source = "LOCAL"
+                  tick()
+                  return nil
+              }
+
+              private func find(_ song: SongInfo) {
+                  cancelRequest()
+                  ready = false
+                  if let raw = inserted[SongInfoKey(song)] {
+                      ready = lyrics.use(raw)
+                      source = "LOCAL"
+                      return
+                  }
+                  guard online else { information = "Paste timed lyrics"; return }
+                  guard !song.artist.isEmpty else { information = "Artist unavailable"; return }
+                  loading = true
+                  information = "Finding lyrics…"
+                  let id = token
+                  request = Task { [weak self] in
+                      guard let self else { return }
+                      defer { if self.token == id { self.loading = false } }
+                      do {
+                          let response = try await self.lookup.fetch(song, search: false)
+                          guard !Task.isCancelled, self.token == id else { return }
+                          var state = self.lyrics.load(song, response: response)
+                          if state == "missing" || state == "plain" {
+                              let matches = try await self.lookup.fetch(song, search: true)
+                              guard !Task.isCancelled, self.token == id else { return }
+                              let second = self.lyrics.load(song, response: matches)
+                              if second != "missing" { state = second }
+                          }
+                          switch state {
+                          case "ready":
+                              self.ready = true
+                              self.source = "LRCLIB"
+                          case "instrumental": self.information = "Instrumental"
+                          case "plain": self.information = "No timed lyrics"
+                          case "missing": self.information = "No match found"
+                          default: self.information = "Can’t read lyrics"
+                          }
+                      } catch {
+                          guard !Task.isCancelled, self.token == id else { return }
+                          self.information = (error as? LookupFailure)?.errorDescription ?? "Lookup failed. Check your connection."
+                      }
+                  }
+              }
+
+              func tick() {
+                  guard mode != .off else { return }
+                  let elapsed = max(0, Date().timeIntervalSince(modeStart))
+                  guard elapsed < 1800 else {
+                      stop()
+                      message = "Your 30-minute parked session ended."
+                      return
+                  }
+                  var playing = true
+                  if mode == .demo {
+                      position = elapsed.truncatingRemainder(dividingBy: 30)
+                  } else {
+                      guard MPMediaLibrary.authorizationStatus() == .authorized else {
+                          stop()
+                          message = "Media access was turned off."
+                          return
+                      }
+                      let player = MPMusicPlayerController.systemMusicPlayer
+                      guard let item = player.nowPlayingItem, let title = item.title, !title.isEmpty else {
+                          if song != nil { cancelRequest() }
+                          song = nil
+                          art = nil
+                          position = 0
+                          ready = false
+                          show(Verse(title: "Apple Music", artist: "", line: "No song detected",
+                                     next: "Waiting for music", badge: "IDLE", isLyric: false))
+                          return
+                      }
+                      let duration = item.playbackDuration
+                      let track = SongInfo(title: title, artist: item.artist ?? "", album: item.albumTitle ?? "",
+                                           duration: duration.isFinite ? max(0, duration) : 0)
+                      if track != song {
+                          song = track
+                          art = item.artwork?.image(at: CGSize(width: 180, height: 180))
+                          find(track)
+                      }
+                      playing = player.playbackState == .playing
+                      let time = player.currentPlaybackTime
+                      position = time.isFinite ? max(0, time) : 0
+                  }
+                  guard let song else { return }
+                  let cue = ready ? lyrics.frame(seconds: position, delay: delay) : nil
+                  let line = cue?.line ?? ""
+                  let text = ready ? (line.isEmpty ? "♪" : line) : information
+                  show(Verse(title: song.title.clipped(bytes: 140), artist: song.artist.clipped(bytes: 120),
+                             line: text.clipped(bytes: 420), next: (cue?.next ?? "").clipped(bytes: 340),
+                             badge: playing ? (ready ? source : "LYRICS") : "PAUSED", isLyric: !line.isEmpty))
+              }
+
+              private func show(_ newVerse: Verse) {
+                  // Publish changes only. A sparse heartbeat keeps paused or long lines fresh.
+                  guard newVerse != verse || Date().timeIntervalSince(lastPush) >= 20 else { return }
+                  verse = newVerse
+                  lastPush = Date()
+                  let expiry = Date().addingTimeInterval(45)
+                  let data = ActivityContent(state: newVerse, staleDate: expiry)
+                  if let live = activity {
+                      if live.activityState == .dismissed || live.activityState == .ended {
+                          activityIssue = "Live Activity closed. Start another session to restore it."
+                          activity = nil
+                      } else {
+                          pendingUpdate?.cancel()
+                          pendingUpdate = Task {
+                              guard !Task.isCancelled else { return }
+                              await live.update(data)
+                          }
+                      }
+                  } else if activityIssue.isEmpty {
+                      do {
+                          activity = try Activity<VerseActivity>.request(attributes: VerseActivity(), content: data, pushType: nil)
+                      } catch { activityIssue = "Live Activity unavailable. Check Settings and try again." }
+                  }
+                  var issues = activityIssue
+                  #if !LIVE_ONLY
+                  if SnapshotStore.write(WidgetSnapshot(verse: newVerse, expires: expiry)) {
+                      WidgetCenter.shared.reloadTimelines(ofKind: SnapshotStore.kind)
+                  } else {
+                      issues += " Small widget storage is unavailable. Try the Dashboard Live Activity."
+                  }
+                  #endif
+                  surfaceNote = issues
+              }
+          }
+          LINECUE_EOF
+          mkdir -p 'Shared'
+          cat > 'Shared/Display.swift' <<'LINECUE_EOF'
+          import Foundation
+          import ActivityKit
+
+          struct VerseActivity: ActivityAttributes {
+              struct ContentState: Codable, Hashable {
+                  let title: String
+                  let artist: String
+                  let line: String
+                  let next: String
+                  let badge: String
+                  let isLyric: Bool
+
+                  static let idle = ContentState(title: "LineCue", artist: "", line: "Session off",
+                                                 next: "For parked use", badge: "IDLE", isLyric: false)
+                  static let example = ContentState(title: "Half Past Midnight", artist: "LineCue demo",
+                                                    line: "The moon is on the water", next: "Blue lights across the pier",
+                                                    badge: "DEMO", isLyric: true)
+              }
+          }
+
+          typealias Verse = VerseActivity.ContentState
+
+          // Keep even untrusted, long Unicode lines well below ActivityKit's 4 KB limit.
+          extension String {
+              func clipped(bytes: Int) -> String {
+                  let value = components(separatedBy: .controlCharacters).joined(separator: " ")
+                  guard value.utf8.count > bytes else { return value }
+                  return String(decoding: value.utf8.prefix(bytes-3), as: UTF8.self) + "…"
+              }
+          }
+
+          struct WidgetSnapshot: Codable {
+              let verse: Verse
+              let expires: Date
+          }
+
+          enum SnapshotStore {
+              static let kind = "LineCueSmall"
+
+              // Personal signing may append a team suffix to both the app and the group.
+              // The extension resolves the installed host ID even if its own ID was renamed.
+              private static let file: URL? = {
+                  let bundle = Bundle.main
+                  let hostURL = bundle.bundleURL.pathExtension == "appex"
+                      ? bundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+                      : bundle.bundleURL
+                  let hostGroup = Bundle(url: hostURL)?.bundleIdentifier.map { "group." + $0 }
+                  let configured = bundle.object(forInfoDictionaryKey: "LineCueGroup") as? String
+                  for case let group? in [hostGroup, configured] {
+                      if let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                          return folder.appendingPathComponent("linecue-current.json")
+                      }
+                  }
+                  return nil
+              }()
+
+              static func read() -> WidgetSnapshot? {
+                  guard let file, let data = try? Data(contentsOf: file),
+                        let item = try? JSONDecoder().decode(WidgetSnapshot.self, from: data),
+                        item.expires > Date() else { return nil }
+                  return item
+              }
+
+              static func write(_ value: WidgetSnapshot?) -> Bool {
+                  guard let file else { return false }
+                  do {
+                      if let value {
+                          try JSONEncoder().encode(value).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                      } else if FileManager.default.fileExists(atPath: file.path) {
+                          try FileManager.default.removeItem(at: file)
+                      }
+                      return true
+                  } catch { return false }
+              }
+          }
+          LINECUE_EOF
+      - name: Write widget and Live Activity
+        run: |
+          set -eu
+          mkdir -p 'Widget'
+          cat > 'Widget/LineCueWidgets.swift' <<'LINECUE_EOF'
+          import SwiftUI
+          import WidgetKit
+          import ActivityKit
+
+          @main
+          struct LineCueWidgets: WidgetBundle {
+              var body: some Widget {
+                  ParkedActivity()
+                  #if !LIVE_ONLY
+                  ParkedWidget()
+                  #endif
+              }
+          }
+
+          private struct Lines: View {
+              let verse: Verse
+              let compact: Bool
+              var body: some View {
+                  VStack(alignment: .leading, spacing: compact ? 4 : 6) {
+                      HStack(spacing: 5) {
+                          Image(systemName: verse.badge == "PAUSED" ? "pause.fill" : "waveform")
+                              .font(.caption.bold())
+                              .widgetAccentable()
+                          Text(verse.title).font(.caption.weight(.semibold)).lineLimit(1)
+                              .foregroundStyle(.secondary)
+                      }
+                      Text(verse.line)
+                          .font(compact ? .headline : .title3.bold())
+                          .lineLimit(2).minimumScaleFactor(0.75)
+                          .layoutPriority(2)
+                          .contentTransition(.opacity)
+                      if !verse.next.isEmpty {
+                          Text(verse.next).font(compact ? .caption : .subheadline)
+                              .foregroundStyle(.secondary)
+                              .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.84)
+                      }
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .accessibilityElement(children: .combine)
+              }
+          }
+
+          private struct ActivityView: View {
+              @Environment(\.activityFamily) private var family
+              let context: ActivityViewContext<VerseActivity>
+              var body: some View {
+                  Lines(verse: context.isStale ? .idle : context.state, compact: family == .small)
+                      .padding(.horizontal, family == .small ? 8 : 18)
+                      .padding(.vertical, family == .small ? 4 : 14)
+              }
+          }
+
+          struct ParkedActivity: Widget {
+              var body: some WidgetConfiguration {
+                  ActivityConfiguration(for: VerseActivity.self) { context in
+                      ActivityView(context: context)
+                  } dynamicIsland: { context in
+                      DynamicIsland {
+                          DynamicIslandExpandedRegion(.center) {
+                              Lines(verse: context.isStale ? .idle : context.state, compact: false)
+                          }
+                      } compactLeading: {
+                          Image(systemName: "waveform").foregroundStyle(.mint)
+                      } compactTrailing: {
+                          Text(context.isStale ? "Off" : context.state.line)
+                              .font(.caption2.bold()).lineLimit(1).frame(maxWidth: 68)
+                      } minimal: {
+                          Image(systemName: "waveform").foregroundStyle(.mint)
+                      }
+                  }
+                  .supplementalActivityFamilies([.small])
+              }
+          }
+
+          #if !LIVE_ONLY
+          struct Entry: TimelineEntry {
+              let date: Date
+              let verse: Verse
+          }
+
+          struct Provider: TimelineProvider {
+              func placeholder(in context: Context) -> Entry {
+                  Entry(date: Date(), verse: .example)
+              }
+
+              func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
+                  let value: Verse = context.isPreview ? .example : (SnapshotStore.read()?.verse ?? .idle)
+                  completion(Entry(date: Date(), verse: value))
+              }
+
+              func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+                  let now = Date()
+                  let stored = SnapshotStore.read()
+                  var entries = [Entry(date: now, verse: stored?.verse ?? .idle)]
+                  if let stored, stored.expires > now {
+                      entries.append(Entry(date: stored.expires, verse: .idle))
+                  }
+                  completion(Timeline(entries: entries, policy: .never))
+              }
+          }
+
+          struct ParkedWidget: Widget {
+              var body: some WidgetConfiguration {
+                  StaticConfiguration(kind: SnapshotStore.kind, provider: Provider()) { entry in
+                      Lines(verse: entry.verse, compact: true)
+                          .containerBackground(for: .widget) {
+                              LinearGradient(colors: [Color.teal.opacity(0.25), Color.indigo.opacity(0.17)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing)
+                          }
+                  }
+                  .configurationDisplayName("LineCue")
+                  .description("A lyric snapshot for parked sessions. Updates can lag.")
+                  .supportedFamilies([.systemSmall])
+                  .disfavoredLocations([.carPlay], for: [.systemSmall])
+              }
+          }
+          #endif
+          LINECUE_EOF
+          mkdir -p 'App'
+          cat > 'App/LineCueApp.swift' <<'LINECUE_EOF'
+          import SwiftUI
+          import UIKit
+
+          @main
+          struct LineCueApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      Home().preferredColorScheme(.dark)
+                  }
+              }
+          }
+
+          private let lime = Color(red: 0.78, green: 1, blue: 0.49)
+          private let ink = Color(red: 0.035, green: 0.085, blue: 0.092)
+
+          private struct Signal: View {
+              var body: some View {
+                  HStack(spacing: 3) {
+                      ForEach(0..<5, id: \.self) { index in
+                          Capsule().fill(lime)
+                              .frame(width: 4, height: CGFloat([10, 21, 32, 16, 24][index]))
+                      }
+                  }
+                  .accessibilityHidden(true)
+              }
+          }
+
+          private struct Home: View {
+              @StateObject private var session = Session()
+              @Environment(\.scenePhase) private var phase
+              @Environment(\.openURL) private var openURL
+              @State private var online = true
+              @State private var help = false
+              @State private var editing: SongInfo?
+              @State private var pasteSheet = false
+              @State private var text = ""
+              @State private var pasteProblem = ""
+
+              var body: some View {
+                  ZStack {
+                      LinearGradient(colors: [Color(red: 0.045, green: 0.18, blue: 0.19), ink, .black],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+                      ScrollView {
+                          VStack(alignment: .leading, spacing: 24) {
+                              HStack(spacing: 10) {
+                                  Signal()
+                                  Text("LineCue").font(.title2.bold())
+                                  Spacer()
+                                  Button { help = true } label: {
+                                      Image(systemName: "questionmark.circle").font(.title2).frame(width: 44, height: 44)
+                                  }.accessibilityLabel("Setup and privacy")
+                              }
+                              if session.mode == .off { welcome } else { player }
+                          }
+                          .frame(maxWidth: 540)
+                          .padding(.horizontal, 24).padding(.bottom, 32)
+                          .frame(maxWidth: .infinity)
+                      }
+                  }
+                  .tint(lime)
+                  .onAppear { session.cleanUp() }
+                  .onChange(of: phase) { _, value in
+                      if value == .background {
+                          pasteSheet = false
+                          text = ""
+                          editing = nil
+                          session.stop()
+                      } else if value == .active { session.tick() }
+                  }
+                  .task(id: session.mode) {
+                      guard session.mode != .off else { return }
+                      while !Task.isCancelled {
+                          session.tick()
+                          do { try await Task.sleep(nanoseconds: 300_000_000) }
+                          catch { return }
+                      }
+                  }
+                  .sheet(isPresented: $help) { Guide() }
+                  .sheet(isPresented: $pasteSheet, onDismiss: { text = ""; editing = nil }) { editor }
+              }
+
+              private var welcome: some View {
+                  VStack(alignment: .leading, spacing: 22) {
+                      VStack(alignment: .leading, spacing: 12) {
+                          Text("PARKED LISTENING").font(.caption.bold()).tracking(1.6).foregroundStyle(lime)
+                          Text("Lyrics for your\nApple Music.").font(.system(size: 39, weight: .bold, design: .rounded))
+                              .minimumScaleFactor(0.78)
+                          Text("While parked, play a song in Music, then return here. Keep LineCue open on your unlocked iPhone.").foregroundStyle(.secondary)
+                      }
+                      VStack(alignment: .leading, spacing: 8) {
+                          Toggle("Find lyrics with LRCLIB", isOn: $online).font(.headline)
+                          Text(online
+                               ? "Starting sends the title, artist, album and length of each song to lrclib.net. Lines can appear on paired screens."
+                               : "Paste your own timestamped lyrics during the session. Nothing is sent to LRCLIB.")
+                              .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                      }.padding(18).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22))
+                      VStack(spacing: 10) {
+                          Button {
+                              Task { await session.startMusic(online: online) }
+                          } label: {
+                              Label(session.waiting ? "Connecting…" : "I’m parked · Start", systemImage: "parkingsign.circle.fill")
+                                  .frame(maxWidth: .infinity).padding(.vertical, 8).font(.headline).foregroundStyle(ink)
+                          }.buttonStyle(.borderedProminent)
+                          Button("Try the offline demo") { session.startDemo() }
+                              .font(.headline).frame(minHeight: 44)
+                      }.disabled(session.waiting)
+                      if !session.message.isEmpty {
+                          Text(session.message).font(.callout)
+                          if session.needsSettings {
+                              Button("Open Settings") {
+                                  if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                              }
+                          }
+                      }
+                      Text("End the session before moving. LineCue can’t detect when the car is in Park.")
+                          .font(.footnote).foregroundStyle(.secondary)
+                  }
+              }
+
+              private var player: some View {
+                  VStack(alignment: .leading, spacing: 22) {
+                      HStack(spacing: 14) {
+                          Group {
+                              if let cover = session.art {
+                                  Image(uiImage: cover).resizable().scaledToFill()
+                              } else {
+                                  Signal().frame(maxWidth: .infinity, maxHeight: .infinity)
+                                      .background(LinearGradient(colors: [.teal, ink], startPoint: .topLeading, endPoint: .bottomTrailing))
+                              }
+                          }.frame(width: 60, height: 60).clipShape(RoundedRectangle(cornerRadius: 14))
+                          VStack(alignment: .leading, spacing: 4) {
+                              Text(session.verse.title).font(.headline).lineLimit(2)
+                              Text(session.verse.artist.isEmpty ? "Apple Music" : session.verse.artist)
+                                  .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                          }
+                      }
+                      VStack(alignment: .leading, spacing: 12) {
+                          Text(session.verse.badge).font(.caption2.bold()).tracking(1.6).foregroundStyle(lime)
+                          Text(session.verse.line)
+                              .font(.system(size: 32, weight: .bold, design: .rounded)).minimumScaleFactor(0.75)
+                              .contentTransition(.opacity)
+                          if !session.verse.next.isEmpty {
+                              Text(session.verse.next).font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                          }
+                      }.frame(maxWidth: .infinity, minHeight: 158, alignment: .leading)
+                      if let song = session.song, song.duration > 0 {
+                          VStack(spacing: 6) {
+                              ProgressView(value: min(1, session.position / song.duration))
+                              HStack {
+                                  Text(clock(session.position))
+                                  Spacer()
+                                  Text(clock(song.duration))
+                              }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                          }
+                      }
+                      VStack(alignment: .leading, spacing: 5) {
+                          HStack {
+                              Text("Lyric delay").font(.subheadline.bold())
+                              Spacer()
+                              Button(session.delay == 0 ? "0.0 s" : String(format: "%+.1f s · Reset", session.delay)) {
+                                  session.delay = 0
+                              }.font(.subheadline.monospacedDigit())
+                          }
+                          Slider(value: $session.delay, in: -3...3, step: 0.1).accessibilityLabel("Lyric delay")
+                          HStack { Text("Earlier"); Spacer(); Text("Later") }.font(.caption).foregroundStyle(.secondary)
+                      }
+                      if session.mode == .music && session.song != nil {
+                          HStack {
+                              Button("Paste LRC") {
+                                  editing = session.song
+                                  pasteProblem = ""
+                                  pasteSheet = true
+                              }
+                              Spacer()
+                              if session.canRetry {
+                                  Button("Retry lookup") { session.retry() }
+                              }
+                          }.buttonStyle(.bordered)
+                      }
+                      if !session.surfaceNote.isEmpty {
+                          Text(session.surfaceNote).font(.footnote).foregroundStyle(.orange)
+                      }
+                      Button { session.stop() } label: {
+                          Label("End session", systemImage: "stop.fill").frame(maxWidth: .infinity)
+                              .padding(.vertical, 7).font(.headline)
+                      }.buttonStyle(.bordered)
+                      Text("Parked use only. End the session before moving. Switching apps or locking the phone stops the session.")
+                          .font(.footnote).foregroundStyle(.secondary)
+                  }
+              }
+
+              private func clock(_ seconds: Double) -> String {
+                  let t = Int(max(0, min(86400, seconds)))
+                  return String(format: "%d:%02d", t / 60, t % 60)
+              }
+
+              private var editor: some View {
+                  NavigationStack {
+                      VStack(alignment: .leading, spacing: 14) {
+                          Text(editing?.title ?? "").font(.headline)
+                          Text("Paste timed lines you have permission to use. Each line starts with a time like [00:12.30]. Kept for this session only.")
+                              .font(.callout).foregroundStyle(.secondary)
+                          TextEditor(text: $text).font(.body.monospaced()).padding(8)
+                              .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                          if !pasteProblem.isEmpty { Text(pasteProblem).foregroundStyle(.orange) }
+                      }.padding()
+                      .navigationTitle("Timed lyrics").navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .cancellationAction) { Button("Cancel") { pasteSheet = false } }
+                          ToolbarItem(placement: .confirmationAction) {
+                              Button("Use") {
+                                  guard let editing else { return }
+                                  if let issue = session.paste(text, for: editing) { pasteProblem = issue }
+                                  else { pasteSheet = false }
+                              }.disabled(text.isEmpty)
+                          }
+                      }
+                  }
+              }
+          }
+
+          private struct Guide: View {
+              @Environment(\.dismiss) private var dismiss
+              var body: some View {
+                  NavigationStack {
+                      List {
+                          Section("While parked") {
+                              Text("Start music on this iPhone first. Start a session here and leave the app open. The screen stays awake for up to 30 minutes. Stop before driving.")
+                              Text("Enable Live Activities for LineCue and your car. Check the CarPlay Dashboard for the current and upcoming lines. iOS decides placement and timing.")
+                              #if !LIVE_ONLY
+                              Text("For the small widget, go to Settings → General → CarPlay → your car → Widgets. Add LineCue from Other. The snapshot can lag or skip lines.")
+                              #endif
+                          }
+                          Section("Lyrics and privacy") {
+                              Text("Music supplies the track and clock. Optional LRCLIB lookup uses song metadata. Some versions lack timed lyrics. Paste LRC for a local alternative.")
+                              Text("Live Activities may appear on other Apple devices. Stop to clear the current shared snapshot. iOS may retain older rendered views.")
+                              Link("LRCLIB", destination: URL(string: "https://lrclib.net/docs")!)
+                          }
+                      }.navigationTitle("Setup")
+                          .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                  }
+              }
+          }
+          LINECUE_EOF
+      - name: Write lyrics client and timing tests
+        run: |
+          set -eu
+          mkdir -p 'App'
+          cat > 'App/Lyrics.swift' <<'LINECUE_EOF'
+          import Foundation
+          import JavaScriptCore
+
+          struct SongInfo: Codable, Equatable {
+              let title: String
+              let artist: String
+              let album: String
+              let duration: Double
+          }
+
+          struct LyricFrame: Decodable {
+              let index: Int
+              let line: String
+              let next: String
+              let nextChange: Double?
+          }
+
+          // This context is never given remote code or an object with network/file access.
+          @MainActor
+          final class Lyrics {
+              private let context: JSContext?
+              private let api: JSValue?
+
+              init() {
+                  let js: JSContext? = JSContext()
+                  context = js
+                  if let url = Bundle.main.url(forResource: "Engine", withExtension: "js"),
+                     let source = try? String(contentsOf: url, encoding: .utf8) {
+                      js?.evaluateScript(source)
+                  }
+                  api = js?.objectForKeyedSubscript("LineCue")
+              }
+
+              var sample: String { api?.forProperty("sample")?.toString() ?? "" }
+
+              func use(_ source: String) -> Bool {
+                  api?.invokeMethod("manual", withArguments: [source])?.toBool() == true
+              }
+
+              func load(_ song: SongInfo, response: Data) -> String {
+                  guard let data = try? JSONEncoder().encode(song),
+                        let json = String(data: response, encoding: .utf8),
+                        let status = api?.invokeMethod("load", withArguments: [String(decoding: data, as: UTF8.self), json])?.toString()
+                  else { return "error" }
+                  return status
+              }
+
+              func frame(seconds: Double, delay: Double) -> LyricFrame? {
+                  guard let json = api?.invokeMethod("current", withArguments: [seconds, delay])?.toString() else { return nil }
+                  return try? JSONDecoder().decode(LyricFrame.self, from: Data(json.utf8))
+              }
+          }
+
+          enum LookupFailure: LocalizedError {
+              case rateLimited, unavailable, tooLarge
+              var errorDescription: String? {
+                  switch self {
+                  case .rateLimited: return "LRCLIB is busy. Wait a little before retrying."
+                  case .unavailable: return "Couldn’t reach LRCLIB. Retry or paste timed lyrics."
+                  case .tooLarge: return "The lyrics response was too large."
+                  }
+              }
+          }
+
+          @MainActor
+          final class LyricsService {
+              private var allowedAfter = Date.distantPast
+              private let session: URLSession = {
+                  let config = URLSessionConfiguration.ephemeral
+                  config.timeoutIntervalForRequest = 12
+                  config.timeoutIntervalForResource = 20
+                  config.httpMaximumConnectionsPerHost = 1
+                  return URLSession(configuration: config)
+              }()
+
+              func fetch(_ song: SongInfo, search: Bool) async throws -> Data {
+                  guard Date() >= allowedAfter else { throw LookupFailure.rateLimited }
+                  try await Task.sleep(nanoseconds: 350_000_000)
+                  try Task.checkCancellation()
+                  guard Date() >= allowedAfter else { throw LookupFailure.rateLimited }
+                  var url = URLComponents()
+                  url.scheme = "https"
+                  url.host = "lrclib.net"
+                  url.path = search ? "/api/search" : "/api/get"
+                  // The search fallback tolerates a featured credit missing from a title.
+                  // Engine.js still checks title, artist and duration before accepting a result.
+                  func name(_ value: String) -> String {
+                      guard search else { return value }
+                      let stripped = value.replacingOccurrences(
+                          of: #"(?i)(?:\s+[\[(]?|[\[(])(?:feat\.?|ft\.?|featuring)\s+.*$"#,
+                          with: "", options: .regularExpression
+                      )
+                      return stripped.isEmpty ? value : stripped
+                  }
+                  var fields = [URLQueryItem(name: "track_name", value: name(song.title)),
+                                URLQueryItem(name: "artist_name", value: name(song.artist))]
+                  if !search {
+                      if !song.album.isEmpty { fields.append(URLQueryItem(name: "album_name", value: song.album)) }
+                      if (1...3600).contains(song.duration) {
+                          fields.append(URLQueryItem(name: "duration", value: String(Int(song.duration.rounded()))))
+                      }
+                  }
+                  url.queryItems = fields
+                  url.percentEncodedQuery = url.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+                  guard let endpoint = url.url else { throw LookupFailure.unavailable }
+                  var request = URLRequest(url: endpoint)
+                  let contact = Bundle.main.object(forInfoDictionaryKey: "LRCLIBContact") as? String ?? ""
+                  let client = contact.isEmpty ? "personal iOS build" : contact
+                  request.setValue("LineCue/1.0 (\(client))", forHTTPHeaderField: "User-Agent")
+                  request.setValue("application/json", forHTTPHeaderField: "Accept")
+                  let (data, rawResponse) = try await session.data(for: request)
+                  guard let response = rawResponse as? HTTPURLResponse else { throw LookupFailure.unavailable }
+                  switch response.statusCode {
+                  case 200:
+                      guard data.count <= 4_000_000 else { throw LookupFailure.tooLarge }
+                      return data
+                  case 404: return Data("[]".utf8)
+                  case 429:
+                      let wait = max(1, Double(response.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60)
+                      allowedAfter = Date().addingTimeInterval(wait * Double.random(in: 1.05...1.25))
+                      throw LookupFailure.rateLimited
+                  default: throw LookupFailure.unavailable
+                  }
+              }
+          }
+          LINECUE_EOF
+          mkdir -p 'App'
+          cat > 'App/Engine.js' <<'LINECUE_EOF'
+          // LineCue's timing core. Bundled locally in the iOS app and in the offline preview.
+          // Only this source is executed by JavaScriptCore. Lyric files are always data.
+          "use strict";
+          var LineCue = (function () {
+            const sample = [
+              "[00:00.00]Half past midnight",
+              "[00:04.00]The moon is on the water",
+              "[00:08.00]Blue lights across the pier",
+              "[00:12.00]A radio in the distance",
+              "[00:16.00]Is singing in my ear",
+              "[00:20.00]",
+              "[00:22.00]Half past midnight",
+              "[00:26.00]And the tide is almost here"
+            ].join("\n");
+            const demo = {title:"Half Past Midnight", artist:"LineCue demo", album:"", duration:30};
+            function parse(text) {
+              if (typeof text !== "string" || text.length > 512000) return [];
+              const offset = text.match(/\[offset\s*:\s*([+-]?\d+)\s*\]/i);
+              const offsetMs = offset ? Number(offset[1]) : 0;
+              if (!Number.isFinite(offsetMs)) return [];
+              const byTime = new Map();
+              for (let row of text.replace(/^\uFEFF/, "").split(/\r\n?|\n/)) {
+                const stamps = [];
+                let part;
+                row = row.trim();
+                while ((part = row.match(/^\[(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?\]\s*/))) {
+                  const ms = (Number(part[1])*60 + Number(part[2]))*1000 +
+                    Number((part[3] || "").padEnd(3,"0")) - offsetMs;
+                  stamps.push(ms);
+                  row = row.slice(part[0].length);
+                }
+                // Enhanced LRC word markers are not individual lines.
+                const words = row.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g,"")
+                  .replace(/\s+/g," ").trim();
+                for (const ms of stamps) {
+                  if (ms < -3600000 || ms > 86400000) continue;
+                  if (!byTime.has(ms) || !byTime.get(ms)) byTime.set(ms, words);
+                  if (byTime.size > 4096) return [];
+                }
+              }
+              const cues = Array.from(byTime, ([ms, text]) => ({ms, text})).sort((a,b) => a.ms-b.ms);
+              return cues.some(c => c.text.length) ? cues : [];
+            }
+            function normalize(v) {
+              return String(v || "").normalize("NFKD").toLowerCase()
+                .replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]/gu,"");
+            }
+            function withoutGuest(v) {
+              return String(v || "").replace(/(?:\s+[\[(]?|[\[(])(?:feat\.?|ft\.?|featuring)\s+.*$/i, "").trim();
+            }
+            function match(track, results) {
+              const rows = Array.isArray(results) ? results : [results];
+              const ranked = [];
+              for (const rec of rows) {
+                if (!rec || !track.title || !track.artist) continue;
+                const exact = normalize(track.title) === normalize(rec.trackName);
+                if (!exact && normalize(withoutGuest(track.title)) !== normalize(withoutGuest(rec.trackName))) continue;
+                if (normalize(withoutGuest(track.artist)) !== normalize(withoutGuest(rec.artistName))) continue;
+                const delta = Math.abs(Number(track.duration)-Number(rec.duration));
+                if (track.duration > 0 && (!Number.isFinite(delta) || delta > 2.5)) continue;
+                const album = track.album && normalize(track.album) === normalize(rec.albumName);
+                const cues = parse(rec.syncedLyrics);
+                const score = (cues.length ? 16 : 0) + (album ? 5 : 0) + (exact ? 3 : 0) - (track.duration ? delta : 0);
+                ranked.push({score, cues, instrumental:!!rec.instrumental, plain:!!rec.plainLyrics});
+              }
+              ranked.sort((a,b) => b.score-a.score);
+              if (!ranked.length) return {status:"missing", cues:[]};
+              const best = ranked[0];
+              const status = best.cues.length ? "ready" : best.instrumental ? "instrumental" : best.plain ? "plain" : "missing";
+              return {status, cues:best.cues};
+            }
+            function frame(cues, seconds, delay) {
+              const now = Math.round((seconds - delay) * 1000);
+              let lo = 0, hi = cues.length;
+              while (lo < hi) {
+                const mid = (lo + hi) >>> 1;
+                if (cues[mid].ms <= now) lo = mid + 1;
+                else hi = mid;
+              }
+              let next = lo;
+              while (next < cues.length && !cues[next].text) ++next;
+              return {
+                index:lo-1, line:lo > 0 ? cues[lo-1].text : "",
+                next:next < cues.length ? cues[next].text : "",
+                nextChange:lo < cues.length ? cues[lo].ms / 1000 + delay : null
+              };
+            }
+            // A small stateful adapter saves repeated copying of long LRC files across the bridge.
+            let active = [];
+            function load(trackJSON, recordsJSON) {
+              active = [];
+              const selected = match(JSON.parse(trackJSON), JSON.parse(recordsJSON));
+              active = selected.cues;
+              return selected.status;
+            }
+            function manual(raw) {
+              active = parse(raw);
+              return active.length > 0;
+            }
+            function current(seconds, delay) {
+              return JSON.stringify(frame(active, seconds, delay));
+            }
+            return {demo, sample, parse, frame, match, load, manual, current};
+          })();
+          if (typeof module !== "undefined") module.exports = LineCue;
+          LINECUE_EOF
+          mkdir -p 'Tests'
+          cat > 'Tests/engine.test.cjs' <<'LINECUE_EOF'
+          const {test} = require("node:test");
+          const assert = require("node:assert/strict");
+          const engine = require("../App/Engine.js");
+          const {parse, frame, match, demo} = engine;
+          const sample = parse(engine.sample);
+          const row = {
+            trackName:demo.title, artistName:demo.artist, albumName:"Ocean",
+            duration:demo.duration, syncedLyrics:engine.sample, instrumental:false
+          };
+          test("demo timings and blank instrumental cues", () => {
+            assert.equal(sample.length,8);
+            assert.equal(frame(sample,3.999,0).index,0);
+            assert.equal(frame(sample,4,0).index,1);
+            assert.equal(frame(sample,20,0).line,"");
+            assert.equal(frame(sample,21,0).next,sample[6].text);
+            assert.equal(frame(sample,29,0).nextChange,null);
+          });
+          test("search moves both directions across pauses and seeks", () => {
+            assert.ok(engine.manual(engine.sample));
+            assert.equal(JSON.parse(engine.current(13,0)).index,3);
+            assert.equal(engine.current(13,0),engine.current(13,0));
+            assert.equal(JSON.parse(engine.current(1,0)).index,0);
+            assert.equal(JSON.parse(engine.current(27,0)).index,7);
+          });
+          test("positive delay holds a line longer and negative delay advances it", () => {
+            assert.equal(frame(sample,4.01,.2).index,0);
+            assert.equal(frame(sample,3.8,-.2).index,1);
+            assert.equal(frame(sample,0,1).nextChange,1);
+            assert.equal(frame(sample,0,1).index,-1);
+          });
+          test("handles BOM, CRLF, repeated and unordered tags, and different precision", () => {
+            const lines=parse("\uFEFF[ar:Name]\r\n[01:01.321][00:00.5]A\r\n[00:04:12]B\r[00:10]C");
+            assert.deepEqual(lines.map(c=>c.ms),[500,4120,10000,61321]);
+            assert.equal(lines[lines.length-1].text,"A");
+          });
+          test("offsets and inline timestamp markers",()=>{
+            assert.deepEqual(parse("[offset:+250]\n[00:02]The <00:03.000>sky"),[{ms:1750,text:"The sky"}]);
+            assert.equal(parse("[00:01]A\n[offset:-500]")[0].ms,1500);
+          });
+          test("same timestamp uses first nonempty line, retaining later blanks",()=>{
+            assert.deepEqual(parse("[00:01]\n[00:01]Hey\n[00:01]Hi\n[00:02]"),
+              [{ms:1000,text:"Hey"},{ms:2000,text:""}]);
+          });
+          test("rejects malformed or excessive input",()=>{
+            for (const bad of [null,"",{}, "[00:99]X","[01:20]","[00:01]A".repeat(65000)]) assert.deepEqual(parse(bad),[]);
+          });
+          test("matching prefers timed same-album results",()=>{
+            const chosen=match({...demo,album:"Ocean"},[{...row,albumName:"River",syncedLyrics:"[00:00]Other"},row]);
+            assert.equal(chosen.cues.length,8);
+            assert.equal(match(demo,[{...row,syncedLyrics:null},row]).status,"ready");
+          });
+          test("similar metadata cannot select a different artist, version or length",()=>{
+            for(const bad of [{artistName:"Elsewhere"},{trackName:demo.title+" (Live)"},{duration:33}]){
+              assert.equal(match(demo,{...row,...bad}).status,"missing");
+            }
+          });
+          test("keeps non-English identifiers and can match featured-artist tags",()=>{
+            assert.equal(match({...demo,title:"空"}, {...row,trackName:"夜"}).status,"missing");
+            assert.equal(match({...demo,title:"Hálf Past Midnight (feat. Someone)"}, row).status,"ready");
+          });
+          test("a name ending in ft does not become a featured-artist tag",()=>{
+            assert.equal(match({...demo,title:"Drift Away"}, {...row,trackName:"Drift Home"}).status,"missing");
+          });
+          test("bridge JSON discards previous state on a failed match",()=>{
+            assert.equal(engine.load(JSON.stringify(demo),JSON.stringify(row)),"ready");
+            assert.equal(JSON.parse(engine.current(9,0)).index,2);
+            assert.equal(engine.load(JSON.stringify(demo),"[]"),"missing");
+            assert.equal(JSON.parse(engine.current(9,0)).line,"");
+          });
+          test("plain lyrics and instrumental records do not invent timing",()=>{
+            assert.equal(match(demo,{...row,syncedLyrics:null,plainLyrics:"no timing"}).status,"plain");
+            assert.equal(match(demo,{...row,syncedLyrics:null,instrumental:true}).status,"instrumental");
+          });
+          test("lyric text stays plain data",()=>{
+            const line="<i>Lyrics</i> ' 🎵";
+            assert.ok(engine.manual("[00:01.23]"+line));
+            assert.equal(JSON.parse(engine.current(2,0)).line,line);
+          });
+          LINECUE_EOF
+      - name: Create app icon
+        run: |
+          set -eu
+          python3 - <<'PY'
+          # Render the five-bar LineCue mark with only the runner's standard library.
+          import struct,zlib
+          def n(i):
+              return struct.pack('>I',i)
+          def chunk(name,data):
+              return n(len(data))+name+data+n(zlib.crc32(name+data))
+          rows=[]
+          for y in range(1024):
+              row=bytearray(bytes((19-y//80,77-y//16,79-y//20))*1024)
+              for i,height in enumerate([218,431,620,330,483]):
+                  center=230+i*141
+                  dy=max(abs(y-512)-(height//2-46),0)
+                  if dy>46: continue
+                  dx=int((46**2-dy**2)**.5)
+                  row[3*(center-dx):3*(center+dx+1)]=bytes((216-y//17,255-y//72,138+y//15))*(2*dx+1)
+              rows.append(b'\0'+row)
+          png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',n(1024)*2+bytes([8,2,0,0,0]))+chunk(b'IDAT',zlib.compress(b''.join(rows),9))+chunk(b'IEND',b'')
+          open('App/Assets.xcassets/AppIcon.appiconset/AppIcon.png','wb').write(png)
+          PY
+          printf 'LineCue for parked listening. See the Windows guide for installation.\n' > README.md
+      - name: Test lyric timing and matching
+        run: |
+          node --test Tests/engine.test.cjs
+      - name: Build for iPhone and verify the extension
+        env:
+          DASHBOARD: ${{ inputs.dashboard_only }}
+        run: |
+          set -euo pipefail
+          scheme=LineCue
+          config=Release
+          if [[ "$DASHBOARD" == "true" ]]; then
+            scheme=Dashboard
+            config=Dashboard
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcodebuild -project LineCue.xcodeproj -scheme "$scheme" -configuration "$config" \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/LineCueBuild" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ONLY_ACTIVE_ARCH=NO \
+            SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_TESTABILITY=NO build
+          mkdir -p Payload
+          app=Payload/LineCue.app
+          ditto "$RUNNER_TEMP/LineCueBuild/Build/Products/$config-iphoneos/LineCue.app" "$app"
+          extension="$app/PlugIns/LineCueWidget.appex"
+          test -s "$app/Engine.js"
+          test -x "$app/LineCue"
+          test -x "$extension/LineCueWidget"
+          plutil -lint "$app/Info.plist" "$extension/Info.plist"
+          lipo "$app/LineCue" -verify_arch arm64
+          lipo "$extension/LineCueWidget" -verify_arch arm64
+          # Ad hoc signatures carry the requested capabilities into the personal signing tool.
+          # They cannot install an app on an iPhone. Apple provisioning still happens locally.
+          if [[ "$scheme" == "LineCue" ]]; then
+            python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          app=Path("Payload/LineCue.app")
+          ext=app/"PlugIns"/"LineCueWidget.appex"
+          def info(folder):
+              return plistlib.loads((folder/"Info.plist").read_bytes())
+          host=info(app)
+          widget=info(ext)
+          group=host["LineCueGroup"]
+          assert group == widget["LineCueGroup"] == "group."+host["CFBundleIdentifier"]
+          assert widget["CFBundleIdentifier"] == host["CFBundleIdentifier"]+".widget"
+          assert host["NSSupportsLiveActivities"] and host["NSAppleMusicUsageDescription"]
+          Path("share.plist").write_bytes(plistlib.dumps({"com.apple.security.application-groups":[group]}))
+          PY
+            codesign --force --sign - --timestamp=none --entitlements share.plist "$extension"
+            codesign --force --sign - --timestamp=none --entitlements share.plist "$app"
+          else
+            codesign --force --sign - --timestamp=none "$extension"
+            codesign --force --sign - --timestamp=none "$app"
+          fi
+          codesign --verify "$extension"
+          codesign --verify "$app"
+          /usr/bin/zip -qry LineCue.ipa Payload
+          /usr/bin/unzip -tq LineCue.ipa
+          printf 'LineCue.ipa built for iPhone. Install using personal signing and keep the widget extension.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Save LineCue.ipa for personal signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: LineCue.ipa
+          archive: false
+          if-no-files-found: error
+          retention-days: 4
