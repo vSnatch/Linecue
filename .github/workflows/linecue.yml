@@ -29,6 +29,8 @@ jobs:
               };
               objectVersion = 56;
               objects = {
+                  D300000000000000000000A1 = { isa = PBXFileReference; lastKnownFileType = "sourcecode.swift"; path = "Landscape.swift"; sourceTree = "<group>"; };
+                  D300000000000000000000A2 = { isa = PBXBuildFile; fileRef = D300000000000000000000A1; };
                   D3000000000000000000000A = {
                       isa = PBXFileReference;
                       lastKnownFileType = "text.xcconfig";
@@ -79,7 +81,7 @@ jobs:
                   };
                   D30000000000000000000010 = {
                       isa = PBXGroup;
-                      children = (D3000000000000000000000B, D3000000000000000000000C, D3000000000000000000000D, D3000000000000000000000E, D3000000000000000000000F, D30000000000000000000011, D30000000000000000000012, );
+                      children = (D300000000000000000000A1, D3000000000000000000000B, D3000000000000000000000C, D3000000000000000000000D, D3000000000000000000000E, D3000000000000000000000F, D30000000000000000000011, D30000000000000000000012, );
                       sourceTree = "<group>";
                       path = App;
                   };
@@ -169,7 +171,7 @@ jobs:
                   D30000000000000000000028 = {
                       isa = PBXSourcesBuildPhase;
                       buildActionMask = 2147483647;
-                      files = (D3000000000000000000001E, D3000000000000000000001F, D30000000000000000000020, D30000000000000000000021, );
+                      files = (D300000000000000000000A2, D3000000000000000000001E, D3000000000000000000001F, D30000000000000000000020, D30000000000000000000021, );
                       runOnlyForDeploymentPostprocessing = 0;
                   };
                   D30000000000000000000029 = {
@@ -257,8 +259,8 @@ jobs:
                           CLANG_ENABLE_MODULES = YES;
                           CLANG_ENABLE_OBJC_ARC = YES;
                           CODE_SIGN_STYLE = Automatic;
-                          MARKETING_VERSION = "1.0";
-                          CURRENT_PROJECT_VERSION = "1";
+                          MARKETING_VERSION = "1.2";
+                          CURRENT_PROJECT_VERSION = "3";
                           TARGETED_DEVICE_FAMILY = "1";
                           SUPPORTS_MACCATALYST = NO;
                           SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -281,8 +283,8 @@ jobs:
                           CLANG_ENABLE_MODULES = YES;
                           CLANG_ENABLE_OBJC_ARC = YES;
                           CODE_SIGN_STYLE = Automatic;
-                          MARKETING_VERSION = "1.0";
-                          CURRENT_PROJECT_VERSION = "1";
+                          MARKETING_VERSION = "1.2";
+                          CURRENT_PROJECT_VERSION = "3";
                           TARGETED_DEVICE_FAMILY = "1";
                           SUPPORTS_MACCATALYST = NO;
                           SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -305,8 +307,8 @@ jobs:
                           CLANG_ENABLE_MODULES = YES;
                           CLANG_ENABLE_OBJC_ARC = YES;
                           CODE_SIGN_STYLE = Automatic;
-                          MARKETING_VERSION = "1.0";
-                          CURRENT_PROJECT_VERSION = "1";
+                          MARKETING_VERSION = "1.2";
+                          CURRENT_PROJECT_VERSION = "3";
                           TARGETED_DEVICE_FAMILY = "1";
                           SUPPORTS_MACCATALYST = NO;
                           SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -481,7 +483,7 @@ jobs:
           // Optionally set this once instead of selecting Team in each target.
           DEVELOPMENT_TEAM =
 
-          // LRCLIB requests identify the client as LineCue/1.0. For online builds supply
+          // LRCLIB requests identify the client as LineCue/1.2. For online builds supply
           // a project contact per lrclib.net/docs. For a URL use https:/$()/your-host/path
           // so that the double slash isn't treated as a comment. Never put secrets here.
           LRCLIB_CONTACT =
@@ -560,7 +562,7 @@ jobs:
               <key>LineCueGroup</key>
               <string>$(LINECUE_GROUP)</string>
               <key>NSAppleMusicUsageDescription</key>
-              <string>LineCue reads the current Music track and playback time to sync lyrics. Optional LRCLIB lookup sends track details.</string>
+              <string>LineCue reads playback time to sync lyrics and lets you browse and play saved songs. Optional LRCLIB lookup sends track details.</string>
               <key>NSSupportsLiveActivities</key>
               <true/>
               <key>LRCLIBContact</key>
@@ -689,7 +691,14 @@ jobs:
               @Published private(set) var mode: Mode = .off
               @Published private(set) var song: SongInfo?
               @Published private(set) var art: UIImage?
+              private var coverJPEG: String?
+              private var nextCoverCheck = Date.distantPast
+              private var lastText: Verse?
+              private var coverChanged = false
               @Published private(set) var verse: Verse = .idle
+              @Published private(set) var rows: [LyricRow] = []
+              private var demoOrigin = Date()
+              private var demoPaused = false
               @Published private(set) var position: Double = 0
               @Published private(set) var message = ""
               @Published private(set) var surfaceNote = ""
@@ -740,7 +749,10 @@ jobs:
               func startDemo() {
                   guard !waiting, mode == .off else { return }
                   begin(.demo)
+                  demoOrigin = Date()
+                  demoPaused = false
                   song = SongInfo(title: "Half Past Midnight", artist: "LineCue demo", album: "", duration: 30)
+                  setArt(Self.demoCover())
                   ready = lyrics.use(lyrics.sample)
                   source = "DEMO"
                   information = "Demo unavailable"
@@ -795,8 +807,10 @@ jobs:
                   activity = nil
                   clearWidget()
                   verse = .idle
+                  rows = []
                   song = nil
-                  art = nil
+                  setArt(nil)
+                  lastText = nil
                   position = 0
                   ready = false
                   surfaceNote = ""
@@ -887,6 +901,80 @@ jobs:
                   }
               }
 
+              private func setArt(_ image: UIImage?) {
+                  art = image
+                  coverJPEG = nil
+                  coverChanged = true
+                  guard let image else { return }
+                  // Render once per track. Scale 1 keeps the pixel count independent of iPhone model.
+                  let format = UIGraphicsImageRendererFormat()
+                  format.scale = 1
+                  format.opaque = true
+                  format.preferredRange = .standard
+                  let sizes: [CGFloat] = [52, 36, 24]
+                  let qualities: [CGFloat] = [0.64, 0.36]
+                  for edge in sizes {
+                      let size = CGSize(width: edge, height: edge)
+                      let thumb = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                          image.draw(in: CGRect(origin: .zero, size: size))
+                      }
+                      for quality in qualities {
+                          if let bytes = thumb.jpegData(compressionQuality: quality), bytes.count <= 1550 {
+                              coverJPEG = bytes.base64EncodedString()
+                              return
+                          }
+                      }
+                  }
+              }
+
+              private static func demoCover() -> UIImage {
+                  let size = CGSize(width: 90, height: 90)
+                  return UIGraphicsImageRenderer(size: size).image { renderer in
+                      let c = renderer.cgContext
+                      c.setFillColor(UIColor(red: 0.19, green: 0.17, blue: 0.53, alpha: 1).cgColor)
+                      c.fill(CGRect(origin: .zero, size: size))
+                      c.setFillColor(UIColor(red: 1, green: 0.77, blue: 0.54, alpha: 1).cgColor)
+                      c.fillEllipse(in: CGRect(x: 23, y: 14, width: 44, height: 44))
+                      c.setFillColor(UIColor(red: 0.04, green: 0.18, blue: 0.28, alpha: 1).cgColor)
+                      c.fill(CGRect(x: 0, y: 49, width: 90, height: 41))
+                      c.setFillColor(UIColor.systemTeal.cgColor)
+                      for i in 0..<5 {
+                          let half = CGFloat(20 - 3 * i)
+                          c.fill(CGRect(x: 45 - half, y: CGFloat(51 + 6 * i), width: 2 * half, height: 3))
+                      }
+                  }
+              }
+
+              func playOrPause() {
+                  if mode == .demo {
+                      if demoPaused { demoOrigin = Date().addingTimeInterval(-position) }
+                      demoPaused.toggle()
+                  } else if mode == .music {
+                      let player = MPMusicPlayerController.systemMusicPlayer
+                      if player.playbackState == .playing { player.pause() } else { player.play() }
+                  }
+                  tick()
+              }
+
+              func skip(forward: Bool) {
+                  if mode == .demo {
+                      position = (position + (forward ? 34 : 26)).truncatingRemainder(dividingBy: 30)
+                      demoOrigin = Date().addingTimeInterval(-position)
+                  } else if mode == .music {
+                      let player = MPMusicPlayerController.systemMusicPlayer
+                      if forward { player.skipToNextItem() } else { player.skipToPreviousItem() }
+                  }
+                  tick()
+              }
+
+              func playSelection(_ item: MPMediaItem) {
+                  guard mode == .music, MPMediaLibrary.authorizationStatus() == .authorized else { return }
+                  let player = MPMusicPlayerController.systemMusicPlayer
+                  player.setQueue(with: MPMediaItemCollection(items: [item]))
+                  player.play()
+                  tick()
+              }
+
               func tick() {
                   guard mode != .off else { return }
                   let elapsed = max(0, Date().timeIntervalSince(modeStart))
@@ -897,7 +985,10 @@ jobs:
                   }
                   var playing = true
                   if mode == .demo {
-                      position = elapsed.truncatingRemainder(dividingBy: 30)
+                      playing = !demoPaused
+                      if playing {
+                          position = max(0, Date().timeIntervalSince(demoOrigin)).truncatingRemainder(dividingBy: 30)
+                      }
                   } else {
                       guard MPMediaLibrary.authorizationStatus() == .authorized else {
                           stop()
@@ -906,9 +997,12 @@ jobs:
                       }
                       let player = MPMusicPlayerController.systemMusicPlayer
                       guard let item = player.nowPlayingItem, let title = item.title, !title.isEmpty else {
-                          if song != nil { cancelRequest() }
+                          if song != nil {
+                              cancelRequest()
+                              setArt(nil)
+                          }
                           song = nil
-                          art = nil
+                          if !rows.isEmpty { rows = [] }
                           position = 0
                           ready = false
                           show(Verse(title: "Apple Music", artist: "", line: "No song detected",
@@ -920,8 +1014,16 @@ jobs:
                                            duration: duration.isFinite ? max(0, duration) : 0)
                       if track != song {
                           song = track
-                          art = item.artwork?.image(at: CGSize(width: 180, height: 180))
+                          setArt(nil)
+                          nextCoverCheck = .distantPast
                           find(track)
+                      }
+                      // Streaming artwork can arrive after the title and playback clock.
+                      if art == nil && Date() >= nextCoverCheck {
+                          nextCoverCheck = Date().addingTimeInterval(3)
+                          if let image = item.artwork?.image(at: CGSize(width: 512, height: 512)) {
+                              setArt(image)
+                          }
                       }
                       playing = player.playbackState == .playing
                       let time = player.currentPlaybackTime
@@ -929,6 +1031,8 @@ jobs:
                   }
                   guard let song else { return }
                   let cue = ready ? lyrics.frame(seconds: position, delay: delay) : nil
+                  let visible = cue?.rows ?? []
+                  if rows != visible { rows = visible }
                   let line = cue?.line ?? ""
                   let text = ready ? (line.isEmpty ? "♪" : line) : information
                   show(Verse(title: song.title.clipped(bytes: 140), artist: song.artist.clipped(bytes: 120),
@@ -936,9 +1040,12 @@ jobs:
                              badge: playing ? (ready ? source : "LYRICS") : "PAUSED", isLyric: !line.isEmpty))
               }
 
-              private func show(_ newVerse: Verse) {
+              private func show(_ text: Verse) {
                   // Publish changes only. A sparse heartbeat keeps paused or long lines fresh.
-                  guard newVerse != verse || Date().timeIntervalSince(lastPush) >= 20 else { return }
+                  guard text != lastText || coverChanged || Date().timeIntervalSince(lastPush) >= 20 else { return }
+                  lastText = text
+                  coverChanged = false
+                  let newVerse = text.withCover(coverJPEG)
                   verse = newVerse
                   lastPush = Date()
                   let expiry = Date().addingTimeInterval(45)
@@ -971,10 +1078,15 @@ jobs:
               }
           }
           LINECUE_EOF
+      - name: Write Dashboard and Live Activity
+        run: |
+          set -eu
           mkdir -p 'Shared'
           cat > 'Shared/Display.swift' <<'LINECUE_EOF'
           import Foundation
           import ActivityKit
+          import SwiftUI
+          import UIKit
 
           struct VerseActivity: ActivityAttributes {
               struct ContentState: Codable, Hashable {
@@ -984,6 +1096,17 @@ jobs:
                   let next: String
                   let badge: String
                   let isLyric: Bool
+                  var coverJPEG: String? = nil
+
+                  // Keep the artwork self-contained even when signing without App Groups.
+                  func withCover(_ jpeg: String?) -> ContentState {
+                      guard let jpeg else { return self }
+                      var copy = self
+                      copy.coverJPEG = jpeg
+                      guard let encoded = try? JSONEncoder().encode(copy),
+                            encoded.count <= 3500 else { return self }
+                      return copy
+                  }
 
                   static let idle = ContentState(title: "LineCue", artist: "", line: "Session off",
                                                  next: "For parked use", badge: "IDLE", isLyric: false)
@@ -994,6 +1117,64 @@ jobs:
           }
 
           typealias Verse = VerseActivity.ContentState
+
+          // The in-app preview and the small Live Activity use the same view.
+          struct DashboardCard: View {
+              let verse: Verse
+
+              private var image: UIImage? {
+                  guard let base64 = verse.coverJPEG, let data = Data(base64Encoded: base64) else { return nil }
+                  return UIImage(data: data, scale: 2)
+              }
+
+              var body: some View {
+                  let artwork = image
+                  ViewThatFits(in: .vertical) {
+                      row(artwork, edge: 56, title: true, lines: 2)
+                      row(artwork, edge: 44, title: false, lines: 2)
+                      row(artwork, edge: 34, title: false, lines: 1)
+                  }
+                  .accessibilityElement(children: .ignore)
+                  .accessibilityLabel(Text([verse.title, verse.artist, verse.line, verse.next]
+                      .filter { !$0.isEmpty }.joined(separator: ". ")))
+              }
+
+              private func row(_ artwork: UIImage?, edge: CGFloat, title: Bool, lines: Int) -> some View {
+                  HStack(spacing: edge > 44 ? 10 : 7) {
+                      Group {
+                          if let artwork {
+                              Image(uiImage: artwork).resizable().scaledToFill()
+                          } else {
+                              LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                  .overlay { Image(systemName: "waveform").font(.headline).foregroundStyle(.white) }
+                          }
+                      }
+                      .frame(width: edge, height: edge)
+                      .clipShape(RoundedRectangle(cornerRadius: edge * 0.16, style: .continuous))
+                      .overlay {
+                          if verse.badge == "PAUSED" {
+                              Image(systemName: "pause.fill").font(.caption.bold()).foregroundStyle(.white)
+                                  .padding(5).background(.black.opacity(0.7), in: Circle())
+                          }
+                      }
+                      VStack(alignment: .leading, spacing: 2) {
+                          if title {
+                              Text(verse.title).font(.caption.weight(.medium)).lineLimit(1)
+                                  .foregroundStyle(.secondary)
+                          }
+                          Text(verse.line)
+                              .font(.headline.bold()).foregroundStyle(.primary)
+                              .lineLimit(lines).minimumScaleFactor(0.8).layoutPriority(2)
+                              .contentTransition(.opacity)
+                          if !verse.next.isEmpty {
+                              Text(verse.next).font(.subheadline).foregroundStyle(.secondary)
+                                  .lineLimit(1).minimumScaleFactor(0.82)
+                          }
+                      }
+                      .frame(maxWidth: .infinity, alignment: .leading)
+                  }
+              }
+          }
 
           // Keep even untrusted, long Unicode lines well below ActivityKit's 4 KB limit.
           extension String {
@@ -1049,9 +1230,6 @@ jobs:
               }
           }
           LINECUE_EOF
-      - name: Write widget and Live Activity
-        run: |
-          set -eu
           mkdir -p 'Widget'
           cat > 'Widget/LineCueWidgets.swift' <<'LINECUE_EOF'
           import SwiftUI
@@ -1100,9 +1278,14 @@ jobs:
               @Environment(\.activityFamily) private var family
               let context: ActivityViewContext<VerseActivity>
               var body: some View {
-                  Lines(verse: context.isStale ? .idle : context.state, compact: family == .small)
-                      .padding(.horizontal, family == .small ? 8 : 18)
-                      .padding(.vertical, family == .small ? 4 : 14)
+                  let verse = context.isStale ? Verse.idle : context.state
+                  if family == .small {
+                      DashboardCard(verse: verse)
+                          .padding(.horizontal, 6).padding(.vertical, 3)
+                  } else {
+                      Lines(verse: verse, compact: false)
+                          .padding(.horizontal, 18).padding(.vertical, 14)
+                  }
               }
           }
 
@@ -1172,6 +1355,9 @@ jobs:
           }
           #endif
           LINECUE_EOF
+      - name: Write the iPhone interface
+        run: |
+          set -eu
           mkdir -p 'App'
           cat > 'App/LineCueApp.swift' <<'LINECUE_EOF'
           import SwiftUI
@@ -1204,6 +1390,8 @@ jobs:
           private struct Home: View {
               @StateObject private var session = Session()
               @Environment(\.scenePhase) private var phase
+              @Environment(\.verticalSizeClass) private var verticalSize
+              @State private var showControls = false
               @Environment(\.openURL) private var openURL
               @State private var online = true
               @State private var help = false
@@ -1212,10 +1400,17 @@ jobs:
               @State private var text = ""
               @State private var pasteProblem = ""
 
+              private var wide: Bool {
+                  verticalSize == .compact && !showControls && session.mode != .off
+              }
+
               var body: some View {
                   ZStack {
                       LinearGradient(colors: [Color(red: 0.045, green: 0.18, blue: 0.19), ink, .black],
                                      startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+                      if wide {
+                          LandscapePlayer(session: session) { showControls = true }
+                      } else {
                       ScrollView {
                           VStack(alignment: .leading, spacing: 24) {
                               HStack(spacing: 10) {
@@ -1232,7 +1427,11 @@ jobs:
                           .padding(.horizontal, 24).padding(.bottom, 32)
                           .frame(maxWidth: .infinity)
                       }
+                      }
                   }
+                  .statusBarHidden(wide)
+                  .onChange(of: verticalSize) { _, _ in showControls = false }
+                  .onChange(of: session.mode) { _, _ in showControls = false }
                   .tint(lime)
                   .onAppear { session.cleanUp() }
                   .onChange(of: phase) { _, value in
@@ -1261,7 +1460,7 @@ jobs:
                           Text("PARKED LISTENING").font(.caption.bold()).tracking(1.6).foregroundStyle(lime)
                           Text("Lyrics for your\nApple Music.").font(.system(size: 39, weight: .bold, design: .rounded))
                               .minimumScaleFactor(0.78)
-                          Text("While parked, play a song in Music, then return here. Keep LineCue open on your unlocked iPhone.").foregroundStyle(.secondary)
+                          Text("While parked, start a song in Music and return here. Rotate your iPhone for the two-panel player. CarPlay shows a separate Dashboard card.").foregroundStyle(.secondary)
                       }
                       VStack(alignment: .leading, spacing: 8) {
                           Toggle("Find lyrics with LRCLIB", isOn: $online).font(.headline)
@@ -1295,6 +1494,12 @@ jobs:
 
               private var player: some View {
                   VStack(alignment: .leading, spacing: 22) {
+                      if verticalSize == .compact {
+                          Button("Show two-panel player") { showControls = false }.buttonStyle(.bordered)
+                      } else {
+                          Label("Turn your iPhone sideways for the two-panel player.", systemImage: "iphone.landscape")
+                              .font(.footnote).foregroundStyle(.secondary)
+                      }
                       HStack(spacing: 14) {
                           Group {
                               if let cover = session.art {
@@ -1356,6 +1561,14 @@ jobs:
                       if !session.surfaceNote.isEmpty {
                           Text(session.surfaceNote).font(.footnote).foregroundStyle(.orange)
                       }
+                      DisclosureGroup("Dashboard preview") {
+                          DashboardCard(verse: session.verse)
+                              .frame(maxWidth: 300, minHeight: 76)
+                              .padding(10).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                              .padding(.top, 8)
+                          Text("CarPlay controls the size and timing of this Live Activity.")
+                              .font(.footnote).foregroundStyle(.secondary)
+                      }
                       Button { session.stop() } label: {
                           Label("End session", systemImage: "stop.fill").frame(maxWidth: .infinity)
                               .padding(.vertical, 7).font(.headline)
@@ -1402,7 +1615,7 @@ jobs:
                       List {
                           Section("While parked") {
                               Text("Start music on this iPhone first. Start a session here and leave the app open. The screen stays awake for up to 30 minutes. Stop before driving.")
-                              Text("Enable Live Activities for LineCue and your car. Check the CarPlay Dashboard for the current and upcoming lines. iOS decides placement and timing.")
+                              Text("Enable Live Activities for LineCue and your car. Switch from Music to CarPlay Dashboard for album art and lyrics. A waveform appears if Music has no cover. iOS decides placement and timing.")
                               #if !LIVE_ONLY
                               Text("For the small widget, go to Settings → General → CarPlay → your car → Widgets. Add LineCue from Other. The snapshot can lag or skip lines.")
                               #endif
@@ -1414,6 +1627,289 @@ jobs:
                           }
                       }.navigationTitle("Setup")
                           .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                  }
+              }
+          }
+          LINECUE_EOF
+      - name: Write landscape player
+        run: |
+          set -eu
+          mkdir -p 'App'
+          cat > 'App/Landscape.swift' <<'LINECUE_EOF'
+          import SwiftUI
+          import MediaPlayer
+
+          struct LandscapePlayer: View {
+              @ObservedObject var session: Session
+              let close: () -> Void
+              @State private var panel: Panel?
+
+              private enum Panel: String, Identifiable {
+                  case search, library, details, timing
+                  var id: String { rawValue }
+              }
+
+              var body: some View {
+                  GeometryReader { geo in
+                      let height = max(210, geo.size.height - 24)
+                      let rail = min(68, max(52, geo.size.width * 0.078))
+                      let gap = min(18, geo.size.width * 0.021)
+                      let available = max(1, geo.size.width - rail - 2 * gap - 16)
+                      let radius = min(30, height * 0.095)
+                      HStack(spacing: gap) {
+                          sidebar
+                              .frame(width: rail, height: height)
+                              .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 22))
+                          controls(height: height, width: available * 0.39)
+                              .frame(width: available * 0.39, height: height)
+                              .background(.white.opacity(0.095), in: RoundedRectangle(cornerRadius: radius))
+                          RollingLyrics(rows: session.rows, fallback: session.verse.line)
+                              .id(session.song?.title)
+                              .frame(width: available * 0.61, height: height)
+                              .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: radius))
+                              .clipShape(RoundedRectangle(cornerRadius: radius))
+                      }
+                      .frame(width: geo.size.width, height: geo.size.height)
+                  }
+                  .background {
+                      ZStack {
+                          Color(red: 0.025, green: 0.04, blue: 0.04)
+                          RadialGradient(colors: [Color(red: 0.02, green: 0.33, blue: 0.18), .clear],
+                                         center: .center, startRadius: 0, endRadius: 345)
+                          if let art = session.art {
+                              Image(uiImage: art).resizable().scaledToFill().blur(radius: 75).opacity(0.14)
+                          }
+                      }.ignoresSafeArea()
+                  }
+                  .foregroundStyle(.white)
+                  .buttonStyle(.plain)
+                  .sheet(item: $panel) { item in
+                      switch item {
+                      case .library, .search:
+                          MusicBrowser(session: session, startSearching: item == .search)
+                      case .details, .timing:
+                          NavigationStack {
+                              Form {
+                                  if item == .details {
+                                      Text(session.verse.title).font(.headline)
+                                      Text(session.verse.artist)
+                                      if let album = session.song?.album, !album.isEmpty { Text(album) }
+                                      Text("Parked listening only. End the session before moving.")
+                                  } else {
+                                      Text(String(format: "Lyric delay  %+.1f s", session.delay))
+                                      Slider(value: $session.delay, in: -3...3, step: 0.1)
+                                          .accessibilityLabel("Lyric delay")
+                                      Button("Reset delay") { session.delay = 0 }
+                                  }
+                              }
+                              .navigationTitle(item == .details ? "Now Playing" : "Timing")
+                              .navigationBarTitleDisplayMode(.inline)
+                              .toolbar { Button("Done") { panel = nil } }
+                          }
+                      }
+                  }
+              }
+
+              private var sidebar: some View {
+                  VStack(spacing: 5) {
+                      TimelineView(.periodic(from: .now, by: 15)) { time in
+                          Text(time.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                              .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                      }
+                      Image(systemName: "waveform").font(.caption)
+                      Spacer(minLength: 1)
+                      railButton("arrow.down.right.and.arrow.up.left", "Back to LineCue", active: true, action: close)
+                      railButton("music.note", "Song details") { panel = .details }
+                      railButton("slider.horizontal.3", "Adjust timing") { panel = .timing }
+                      Menu {
+                          Button("Back to LineCue", action: close)
+                          Button("End session", role: .destructive) { session.stop() }
+                      } label: {
+                          Image(systemName: "line.3.horizontal").font(.headline)
+                              .frame(width: 44, height: 44).background(.white.opacity(0.12), in: Circle())
+                      }.accessibilityLabel("Session menu")
+                      Spacer(minLength: 1)
+                  }.padding(.vertical, 10)
+              }
+
+              private func railButton(_ icon: String, _ name: String, active: Bool = false,
+                                      action: @escaping () -> Void) -> some View {
+                  Button(action: action) {
+                      Image(systemName: icon).font(.headline).frame(width: 44, height: 44)
+                          .background(active ? Color.green : Color.white.opacity(0.12), in: Circle())
+                  }.accessibilityLabel(Text(name))
+              }
+
+              private func controls(height: CGFloat, width: CGFloat) -> some View {
+                  let edge = min(width * 0.68, height * 0.43, max(54, height - 150))
+                  let paused = session.verse.badge == "PAUSED"
+                  return VStack(spacing: 0) {
+                      Spacer(minLength: 2)
+                      Group {
+                          if let cover = session.art {
+                              Image(uiImage: cover).resizable().scaledToFill()
+                          } else {
+                              LinearGradient(colors: [.teal, .indigo], startPoint: .top, endPoint: .bottom)
+                                  .overlay { Image(systemName: "music.note").font(.largeTitle) }
+                          }
+                      }.frame(width: edge, height: edge).clipShape(Circle()).accessibilityHidden(true)
+                      Spacer(minLength: 6)
+                      Text(session.verse.title)
+                          .font(.system(size: min(23, width * 0.075), weight: .semibold))
+                          .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
+                      HStack(spacing: min(26, width * 0.06)) {
+                          transport("backward.fill", "Previous") { session.skip(forward: false) }
+                          transport(paused ? "play.fill" : "pause.fill", paused ? "Play" : "Pause") {
+                              session.playOrPause()
+                          }
+                          transport("forward.fill", "Next") { session.skip(forward: true) }
+                      }.font(.system(size: min(30, width * 0.113), weight: .bold))
+                      HStack(spacing: 8) {
+                          libraryButton("Search", icon: "magnifyingglass", destination: .search)
+                          libraryButton("Library", icon: "music.note.list", destination: .library)
+                      }
+                      Spacer(minLength: 2)
+                  }
+              }
+
+              private func transport(_ icon: String, _ name: String, action: @escaping () -> Void) -> some View {
+                  Button(action: action) {
+                      Image(systemName: icon).frame(width: 48, height: 52).contentShape(Rectangle())
+                  }.accessibilityLabel(Text(name))
+              }
+
+              private func libraryButton(_ title: String, icon: String, destination: Panel) -> some View {
+                  Button { panel = destination } label: {
+                      HStack(spacing: 4) { Image(systemName: icon); Text(title) }
+                          .font(.system(size: 12, weight: .semibold))
+                          .padding(.horizontal, 8).padding(.vertical, 6)
+                          .background(.white.opacity(0.15), in: Capsule())
+                          .frame(minHeight: 44).contentShape(Rectangle())
+                  }
+              }
+          }
+
+          private struct RollingLyrics: View {
+              let rows: [LyricRow]
+              let fallback: String
+              @Environment(\.accessibilityReduceMotion) private var reduceMotion
+              @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+              var body: some View {
+                  GeometryReader { geo in
+                      let size = min(34, geo.size.width * 0.066, geo.size.height * 0.089)
+                      ZStack {
+                          if rows.isEmpty {
+                              Text(fallback).font(.system(size: size, weight: .bold))
+                                  .multilineTextAlignment(.center).padding(14)
+                          } else {
+                              ForEach(rows) { row in
+                                  line(row, size: size, width: geo.size.width)
+                              }
+                          }
+                      }
+                      .frame(width: geo.size.width, height: geo.size.height)
+                      .animation(reduceMotion ? nil : .easeInOut(duration: 0.34), value: rows)
+                      .clipped()
+                  }
+                  .mask {
+                      LinearGradient(stops: [
+                          .init(color: .clear, location: 0), .init(color: .white, location: 0.19),
+                          .init(color: .white, location: 0.81), .init(color: .clear, location: 1)
+                      ], startPoint: .top, endPoint: .bottom)
+                  }
+              }
+
+              private func line(_ row: LyricRow, size: CGFloat, width: CGFloat) -> some View {
+                  let distance = abs(row.slot)
+                  let active = distance == 0
+                  let offset = active ? 0 : size * (2.5 + CGFloat(distance - 1) * 1.4)
+                  return Text(row.text)
+                      .font(.system(size: size, weight: .bold))
+                      .multilineTextAlignment(.center)
+                      .lineLimit(active ? 3 : 1).minimumScaleFactor(active ? 0.64 : 0.77)
+                      .frame(width: width * 0.93)
+                      .scaleEffect(active ? 1 : 0.94)
+                      .blur(radius: active || reduceTransparency ? 0 : CGFloat(distance) * 0.86)
+                      .opacity(active ? 1 : distance == 1 ? 0.43 : 0.27)
+                      .offset(y: row.slot < 0 ? -offset : offset)
+                      .transition(.opacity)
+                      .accessibilityHidden(!active)
+              }
+          }
+
+          private struct MusicBrowser: View {
+              let session: Session
+              let startSearching: Bool
+              @Environment(\.dismiss) private var dismiss
+              @FocusState private var focused: Bool
+              @State private var query = ""
+              @State private var tracks: [MPMediaItem] = []
+              @State private var matches: [MPMediaItem] = []
+              @State private var selection: MPMediaItem?
+              @State private var confirm = false
+              @State private var loaded = false
+
+              var body: some View {
+                  NavigationStack {
+                      VStack(spacing: 6) {
+                          TextField("Search saved songs or artists", text: $query)
+                              .textFieldStyle(.roundedBorder).focused($focused).padding(.horizontal)
+                              .autocorrectionDisabled()
+                          if session.mode == .demo {
+                              ContentUnavailableView("Offline demo", systemImage: "music.note",
+                                  description: Text("Start a Music session to search and play saved songs."))
+                          } else if !loaded {
+                              ProgressView().frame(maxHeight: .infinity)
+                          } else if matches.isEmpty {
+                              ContentUnavailableView("No saved songs found", systemImage: "music.note.list",
+                                  description: Text("Try a different title or artist, or add music to your library."))
+                          } else {
+                              List(matches, id: \.persistentID) { item in
+                                  Button {
+                                      selection = item
+                                      confirm = true
+                                  } label: {
+                                      HStack {
+                                          VStack(alignment: .leading) {
+                                              Text(item.title ?? "Untitled").font(.headline)
+                                              Text(item.artist ?? "").foregroundStyle(.secondary).font(.subheadline)
+                                          }
+                                          Spacer()
+                                          Image(systemName: "play.fill")
+                                      }.contentShape(Rectangle())
+                                  }.buttonStyle(.plain)
+                              }.listStyle(.plain)
+                          }
+                      }
+                      .navigationTitle(startSearching ? "Search Library" : "Library")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar { Button("Done") { dismiss() } }
+                      .task {
+                          guard session.mode == .music, MPMediaLibrary.authorizationStatus() == .authorized else { return }
+                          focused = startSearching
+                          tracks = MPMediaQuery.songs().items ?? []
+                          matches = tracks
+                          loaded = true
+                      }
+                      .task(id: query) {
+                          let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                          guard !needle.isEmpty else { matches = tracks; return }
+                          do { try await Task.sleep(nanoseconds: 230_000_000) } catch { return }
+                          matches = tracks.filter {
+                              ($0.title ?? "").localizedCaseInsensitiveContains(needle) ||
+                              ($0.artist ?? "").localizedCaseInsensitiveContains(needle)
+                          }
+                      }
+                      .alert("Replace the Music queue?", isPresented: $confirm) {
+                          Button("Cancel", role: .cancel) {}
+                          Button("Play now") {
+                              if let selection { session.playSelection(selection) }
+                              dismiss()
+                          }
+                      } message: {
+                          Text("This plays just the selected song and replaces the current queue.")
+                      }
                   }
               }
           }
@@ -1433,7 +1929,14 @@ jobs:
               let duration: Double
           }
 
+          struct LyricRow: Decodable, Identifiable, Equatable {
+              let id: Int
+              let slot: Int
+              let text: String
+          }
+
           struct LyricFrame: Decodable {
+              let rows: [LyricRow]
               let index: Int
               let line: String
               let next: String
@@ -1531,7 +2034,7 @@ jobs:
                   var request = URLRequest(url: endpoint)
                   let contact = Bundle.main.object(forInfoDictionaryKey: "LRCLIBContact") as? String ?? ""
                   let client = contact.isEmpty ? "personal iOS build" : contact
-                  request.setValue("LineCue/1.0 (\(client))", forHTTPHeaderField: "User-Agent")
+                  request.setValue("LineCue/1.2 (\(client))", forHTTPHeaderField: "User-Agent")
                   request.setValue("application/json", forHTTPHeaderField: "Accept")
                   let (data, rawResponse) = try await session.data(for: request)
                   guard let response = rawResponse as? HTTPURLResponse else { throw LookupFailure.unavailable }
@@ -1632,7 +2135,20 @@ jobs:
               }
               let next = lo;
               while (next < cues.length && !cues[next].text) ++next;
+              // Send only the visible neighborhood to the phone. IDs stay stable as rows move.
+              const rows = [];
+              if (cues.length) {
+                const row = (id,slot) => ({id,slot,text:(cues[id]?.text || "♪").slice(0,512)});
+                for (let i=lo-2, slot=-1; i>=0 && slot>=-3; i--) {
+                  if (cues[i].text) rows.unshift(row(i,slot--));
+                }
+                rows.push(row(lo-1,0));
+                for (let i=next, slot=1; i<cues.length && slot<=3; i++) {
+                  if (cues[i].text) rows.push(row(i,slot++));
+                }
+              }
               return {
+                rows,
                 index:lo-1, line:lo > 0 ? cues[lo-1].text : "",
                 next:next < cues.length ? cues[next].text : "",
                 nextChange:lo < cues.length ? cues[lo].ms / 1000 + delay : null
@@ -1664,6 +2180,31 @@ jobs:
           const engine = require("../App/Engine.js");
           const {parse, frame, match, demo} = engine;
           const sample = parse(engine.sample);
+          test("landscape keeps active, prior and upcoming lyrics in order across seeks",()=>{
+            const f=sec=>frame(sample,sec,0).rows;
+            assert.deepEqual(f(12).map(r=>r.slot),[-3,-2,-1,0,1,2,3]);
+            assert.deepEqual(f(12).map(r=>r.id),[0,1,2,3,4,6,7]);
+            assert.equal(f(12)[3].text,sample[3].text);
+            assert.equal(f(16).find(r=>r.slot===-1).id,3);
+            assert.equal(f(4).find(r=>r.slot===0).id,1);
+            assert.equal(f(29).at(-1).slot,0);
+          });
+          test("instrumental and intro leave a marker and retain upcoming lyrics",()=>{
+            assert.deepEqual(frame([],1,0).rows,[]);
+            const intro=frame(sample,0,1).rows;
+            assert.equal(intro[0].text,"♪");
+            assert.equal(intro[1].text,sample[0].text);
+            const gap=frame(sample,20,0).rows;
+            assert.equal(gap.find(r=>!r.slot).text,"♪");
+            assert.equal(gap.find(r=>r.slot===1).id,6);
+          });
+          test("landscape uses distinct row IDs for repeated lyrics and clears old rows",()=>{
+            engine.manual("[00:00][00:02][00:04]Repeat");
+            const rows=JSON.parse(engine.current(2,0)).rows;
+            assert.deepEqual(rows.map(r=>r.id),[0,1,2]);
+            engine.manual("");
+            assert.deepEqual(JSON.parse(engine.current(2,0)).rows,[]);
+          });
           const row = {
             trackName:demo.title, artistName:demo.artist, albumName:"Ocean",
             duration:demo.duration, syncedLyrics:engine.sample, instrumental:false
